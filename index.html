@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="description" content="Mwananchi: Brawl for the Republic — an isometric blocky brawler + governance sim about how political decisions reach everyday citizens.">
+  <title>Mwananchi: Brawl for the Republic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-tl">
+      <div class="pill" id="h-day">Day 1</div>
+      <div class="bar"><span>HP</span><div class="track"><div class="fill hp" id="h-hp"></div></div><b id="h-hpt"></b></div>
+      <div class="bar"><span>HOPE</span><div class="track"><div class="fill hope" id="h-hope"></div></div><b class="sp">L</b></div>
+      <div class="pill money" id="h-wallet"></div>
+      <div id="h-obj" class="objectives"></div>
+    </div>
+    <div class="hud-tr">
+      <canvas id="minimap" width="176" height="96"></canvas>
+      <div id="h-chips" class="chips"></div>
+    </div>
+    <div id="h-boss" class="bossbar hidden">
+      <div class="bb-name" id="hb-name"></div>
+      <div class="bb-track"><div class="bb-fill" id="hb-fill"></div></div>
+      <div class="bb-imp"><div class="bb-impfill" id="hb-imp"></div><span id="hb-impt"></span></div>
+      <div class="bb-ch hidden" id="hb-ch"></div>
+    </div>
+    <div class="hud-bl">J punch · K kick · L special · Space dodge · E interact · N notebook · Esc menu</div>
+    <div class="hud-br">
+      <button id="btn-notebook" title="Civic Notebook (N)">📓</button>
+      <button id="btn-mute" title="Sound (M)">🔊</button>
+      <button id="btn-menu" title="Menu (Esc)">☰</button>
+    </div>
+  </div>
+
+  <div id="sandbox" class="hidden"></div>
+
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="knob"></div></div>
+    <div class="tbtns">
+      <button data-key="j" class="tb a">👊</button>
+      <button data-key="k" class="tb b">🦵</button>
+      <button data-key="l" class="tb c">📣</button>
+      <button data-key=" " class="tb d">💨</button>
+      <button data-key="e" class="tb e">E</button>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="modal-root"></div>
+  <div id="fader"></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

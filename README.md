@@ -1,1 +1,69 @@
-# east-africa-game-new
+# Mwananchi: Brawl for the Republic
+
+An isometric, blocky (Roblox-style) **action-brawler + governance sim** set in the fictional *Republic of Mzalendia*.
+You play an ordinary citizen — a boda boda rider with a kid in Class 4 — who fights inflation monsters, loan-app sharks,
+fake-job traffickers and cartoonishly corrupt politicians **and** runs the local hospital, school and Ministry.
+
+The point: see how political decisions travel all the way down to one family's dinner table — and back up into the fight.
+
+It's satire and meant to be fun and a bit wacky, but the serious stuff (cost of living, public debt, ghost workers,
+inflated tenders, and young East Africans lured abroad with fake job offers) is visible and explained in-game.
+
+## Play
+
+No build step, no dependencies. Open `index.html` in a browser (double-click works), or serve the folder:
+
+```sh
+python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+Works with keyboard or touch (on-screen joystick + buttons on phones/tablets).
+
+## Game modes
+
+| Mode | What it is |
+| --- | --- |
+| **Siku Kumi** (campaign) | 10 days in Mtaa. Each morning: a satirical newspaper and 1–2 decision memos. Each day: fights break out around town while you manage buildings. Each night: the **Ripple Report** shows how your choices reached your family. Ends with a graded report card and epilogue. |
+| **Political Showdown** | Boss rush against four politicians. Before each fight, pass one reform — most of them weaken the bosses' *Impunity armour*. |
+| **Not For Sale** | Endless waves at the bus stage. Stop recruiters dragging youths to the "Overseas Jobs Express" van; warn youths before they're lured; spot red flags in job ads between waves. |
+| **Treasury Tycoon** | Pure policy sandbox — no fighting. Tweak budgets, advance days, watch the trend charts. |
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| WASD / arrows | Move |
+| J | Punch combo (3rd hit = uppercut) |
+| K | Mtaa Kick (heavy, knocks down) |
+| L | *Sauti ya Mwananchi* — shockwave special when HOPE is full |
+| Space | Dodge roll (invincible) |
+| E | Interact: enter buildings, warn youths about red flags |
+| N / Esc / M / + − | Civic Notebook / menu / mute / zoom |
+
+## How the fight and the sim connect
+
+* **Budget split** (Ministry) → money that reaches each sector, minus **leakage** set by corruption.
+* **Hospital quality** → your max HP, how much the nurse heals you, what happens when your family gets sick.
+* **Road budget** → number of **potholes** (they slow you mid-fight), boda income and repair bills, working streetlights at night.
+* **VAT, borrowing, fuel shocks** → cost-of-living index → market prices for power-ups and your food bill.
+* **Youth unemployment & anti-trafficking budget** → how many recruiters prowl the bus stage.
+* **Corruption** → bosses' **Impunity armour** (damage reduction). Fund oversight, pass open-contracting / whistleblower / lifestyle-audit policies, and pick up 📁 evidence dropped by minions to strip it.
+* **MPs' perks** → cut them below 8% and the MPs send hired goons.
+* Memo decisions have delayed consequences that arrive days later in the newspaper.
+
+## Code layout
+
+```
+index.html      page shell + HUD markup
+style.css       UI styling
+js/engine.js    iso projection, tiny 3D box renderer (back-face culling + painter sort), input, WebAudio synth
+js/data.js      characters, enemies, bosses, decision memos, policies, Civic Notebook, red-flag quiz
+js/sim.js       governance model: budget → services → household ledger → ripple chains
+js/world.js     town map, buildings, props, collision, floor pre-render
+js/entities.js  blocky character renderer, player, enemies, recruiters/youths, projectiles, pickups, FX
+js/game.js      modes, daily missions, boss AI, interactions, world rendering
+js/ui.js        menus, building panels, memos, ripple report, quizzes, notebook, sandbox dashboard
+js/main.js      boot + main loop
+```
+
+All characters and the country are fictional. Art is drawn procedurally in code; audio is synthesised at runtime.
