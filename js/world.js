@@ -246,6 +246,11 @@
     ctx.restore();
   }
 
+  function scorch(hex, k) {
+    k = Math.round(k * 20) / 20; // quantised so the colour cache stays small
+    const A = G.rgb(hex), B = [43, 36, 32];
+    return '#' + [0, 1, 2].map((i) => Math.round(A[i] + (B[i] - A[i]) * k).toString(16).padStart(2, '0')).join('');
+  }
   W.drawColumn = function (ctx, c, alpha) {
     const b = c.b;
     const isDoor = b.door && ((b.face === 'y' && c.i === b.door[0] && c.j === b.door[1] - 1) || (b.face === 'x' && c.i === b.door[0] - 1 && c.j === b.door[1]));
@@ -253,7 +258,9 @@
     if (isDoor) decal = doorDecal(b);
     else if (c.edgeX || c.edgeY) decal = windowsDecal(b, b.wall, c.edgeY ? 'y' : 'x');
     if (alpha < 1) ctx.globalAlpha = alpha;
-    const cols = [b.wall, b.wall, b.wall, b.wall, b.roof, b.wall];
+    let wall = b.wall, roof = b.roof;
+    if (b.hp != null && b.hp < 100) { const k = b.ruined ? 0.8 : (1 - b.hp / 100) * 0.6; wall = scorch(b.wall, k); roof = scorch(b.roof, k); }
+    const cols = [wall, wall, wall, wall, roof, wall];
     box(ctx, c.i + 0.5, c.j + 0.5, b.ht / 2, 0.5, 0.5, b.ht / 2, cols, { decal });
     if (b.sign && b.door) {
       if (b.face === 'y' && c.edgeY && c.i >= b.door[0] - 1 && c.i <= b.door[0] + 1) drawSignPart(ctx, b, c.i);

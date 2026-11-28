@@ -7,6 +7,7 @@
   const fmt = G.fmt;
 
   const UI = (G.UI = { stack: [] });
+  const isTouch = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   Object.defineProperty(UI, 'modalOpen', { get: () => UI.stack.length > 0 });
 
   // =====================================================================
@@ -97,7 +98,8 @@
     $('#h-hpt').textContent = Math.ceil(p.hp) + '/' + p.maxHp;
     $('#h-hope').style.width = p.hope + '%';
     $('#h-hope').parentElement.classList.toggle('full', p.hope >= 100);
-    $('#h-wallet').classList.toggle('hidden', S.mode !== 'campaign');
+    $('#h-wallet').classList.toggle('hidden', S.mode !== 'campaign' && S.mode !== 'defence');
+    $('.hud-bl').classList.toggle('hidden', S.t > 15 || isTouch());
     $('#h-wallet').innerHTML = '💰 Sh ' + fmt(hh.wallet) + (hh.debt > 0 ? ' <em>debt ' + fmt(hh.debt) + '</em>' : '');
     let clock = '';
     if (S.mode === 'campaign') {
@@ -105,6 +107,7 @@
       const hh2 = Math.floor(hrs), mm = Math.floor((hrs - hh2) * 60);
       clock = 'Day ' + S.day + '/' + G.Game.CAMPAIGN_DAYS + ' · ' + String(hh2).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + (S.night > 0.3 ? ' 🌙' : ' ☀️');
     } else if (S.mode === 'boss') clock = '⚔️ Showdown ' + (S.bossIdx + 1) + '/4 · ' + Math.floor(S.rushT / 60) + ':' + String(Math.floor(S.rushT % 60)).padStart(2, '0');
+    else if (S.mode === 'defence') clock = '🔥 Swarm ' + S.def.wave + '/' + G.Game.DEF_WAVES;
     else if (S.mode === 'rescue') clock = '🛂 Wave ' + S.wave + ' · Saved ' + S.stats.saved + ' · Lost ' + S.stats.lost + '/' + S.maxLost;
     $('#h-day').textContent = clock;
     // objectives
@@ -118,16 +121,27 @@
     const pend = S.events.filter((e) => e.state === 'pending').length;
     if (pend) obj.push('<div class="obj pending">⏳ ' + pend + ' more event' + (pend > 1 ? 's' : '') + ' later today</div>');
     if (S.mode === 'campaign' && S.events.length && S.events.every((e) => e.state === 'done' || e.state === 'failed')) obj.push('<div class="obj hint">🏠 Go home & press E to sleep</div>');
-    $('#h-obj').innerHTML = obj.join('');
+    if (S.def) {
+      const D = S.def, left = D.queue.length + S.enemies.filter((e) => !e.dead && !e.boss).length;
+      const fires = D.bldgs.filter((b) => b.fire > 0 && !b.ruined);
+      const dl = [];
+      if (D.active) dl.push('<div class="obj active">▶ ' + left + ' goon' + (left === 1 ? '' : 's') + ' left</div>');
+      fires.slice(0, 2).forEach((b) => dl.push('<div class="obj fire">🔥 ' + esc(b.defName) + ' burning <small>' + Math.round(b.hp) + '%</small></div>'));
+      obj.unshift(...dl);
+    }
+    $('#h-obj').innerHTML = obj.slice(0, 4).join('');
     // chips
-    const chip = (icon, label, val, bad) => '<div class="chip ' + (bad ? 'bad' : '') + '" title="' + label + '">' + icon + ' <b>' + val + '</b><small>' + label + '</small></div>';
-    $('#h-chips').innerHTML =
-      chip('🔍', 'Corruption', Math.round(n.corruption), n.corruption > 55) +
-      chip('🍚', 'Cost ×', n.costIndex.toFixed(2), n.costIndex > 1.08) +
-      chip('🧰', 'Jobless', Math.round(n.unemployment) + '%', n.unemployment > 35) +
-      chip('🤝', 'Trust', Math.round(n.trust) + '%', n.trust < 30) +
-      chip('🛂', 'Recruiters', Math.round(n.recruiterHeat), n.recruiterHeat > 50) +
-      chip('🏥', 'Hospital', Math.round(S.hospital.quality), S.hospital.quality < 40);
+    const chip = (label, val, bad) => '<div class="chip ' + (bad ? 'bad' : '') + '"><small>' + label + '</small> <b>' + val + '</b></div>';
+    const C = {
+      corruption: () => chip('Corruption', Math.round(n.corruption), n.corruption > 55),
+      cost: () => chip('Prices', '×' + n.costIndex.toFixed(2), n.costIndex > 1.08),
+      trust: () => chip('Trust', Math.round(n.trust) + '%', n.trust < 30),
+      recruiters: () => chip('Recruiters', Math.round(n.recruiterHeat), n.recruiterHeat > 50),
+      stability: () => chip('Stability', Math.round(S.def.stability), S.def.stability < 35),
+      standing: () => { const up = S.def.bldgs.filter((b) => !b.ruined).length; return chip('Standing', up + '/' + S.def.bldgs.length, up < S.def.bldgs.length); },
+    };
+    const pick = { campaign: ['corruption', 'cost', 'trust'], boss: ['corruption'], rescue: ['recruiters'], defence: ['stability', 'standing'] }[S.mode] || [];
+    $('#h-chips').innerHTML = pick.map((k) => C[k]()).join('');
     UI.drawMinimap(S);
   };
 
@@ -136,7 +150,7 @@
     if (!c) return;
     const ctx = c.getContext('2d');
     const W = G.World, N = W.N;
-    const s = 2.6;
+    const s = c.width / 68;
     const P = (x, y) => [c.width / 2 + (x - y) * s, 6 + (x + y) * s / 2];
     ctx.clearRect(0, 0, c.width, c.height);
     const cols = { 0: '#5aa83f', 1: '#3a3d44', 2: '#b8b0a2', 3: '#b0844f', 4: '#6cc048', 5: '#7a7f88' };
@@ -145,6 +159,11 @@
       ctx.fillStyle = W.solid[y][x] === 1 ? '#e8e0d0' : cols[t];
       const a = P(x, y), b = P(x + 1, y), d = P(x + 1, y + 1), e = P(x, y + 1);
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.fill();
+    }
+    if (S.def) for (const b of S.def.bldgs) {
+      const q = P(b.x + b.w / 2, b.y + b.h / 2);
+      if (b.ruined) { ctx.fillStyle = '#2d3436'; ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6); }
+      else if (b.fire > 0) { ctx.fillStyle = '#e67e22'; ctx.beginPath(); ctx.arc(q[0], q[1], 4 + Math.sin(S.t * 8) * 1.5, 0, Math.PI * 2); ctx.fill(); }
     }
     for (const ev of S.events) if (ev.state === 'active') { const q = P(ev.x, ev.y); ctx.fillStyle = ev.type === 'boss' ? '#f1c40f' : '#e74c3c'; ctx.beginPath(); ctx.arc(q[0], q[1], 5 + Math.sin(S.t * 6) * 1.5, 0, Math.PI * 2); ctx.fill(); }
     for (const y of S.youths) { const q = P(y.x, y.y); ctx.fillStyle = y.state === 'lured' ? '#ff7675' : '#ffeaa7'; ctx.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); }
@@ -164,24 +183,22 @@
       <div class="title">
         <div class="logo">MWANANCHI</div>
         <div class="sub">Brawl for the Republic</div>
-        <p class="tag">A blocky isometric brawler-meets-governance-sim set in the (fictional) <b>${G.COUNTRY}</b>. Punch inflation. Rescue youths from fake-job traffickers. Run the hospital, the school and the Ministry — and watch every decision land on your own family's table.</p>
+        <p class="tag">Fight for your mtaa in the (fictional) <b>${G.COUNTRY}</b>, and see every political decision land on your family's table.</p>
         <div class="modes">
-          <button class="mode" data-mode="campaign"><span>🏙️</span><b>Siku Kumi</b><small>10-day campaign · fight + manage · the full experience</small></button>
-          <button class="mode" data-mode="boss"><span>👑</span><b>Political Showdown</b><small>Boss rush vs. 4 politicians · pick reforms to weaken them</small></button>
-          <button class="mode" data-mode="rescue"><span>🛂</span><b>Not For Sale</b><small>Endless waves · stop recruiters · spot fake-job red flags</small></button>
-          <button class="mode" data-mode="sandbox"><span>🏛️</span><b>Treasury Tycoon</b><small>Pure policy sandbox · no fighting · see the ripples</small></button>
+          <button class="mode" data-mode="campaign"><span>🏙️</span><b>Siku Kumi</b><small>10-day campaign: fight and manage</small></button>
+          <button class="mode featured" data-mode="defence"><span>🔥</span><b>Linda Mtaa</b><small>Goon swarms, fires, rebuild between waves</small></button>
+          <button class="mode" data-mode="boss"><span>👑</span><b>Political Showdown</b><small>Boss rush vs. 4 politicians</small></button>
+          <button class="mode" data-mode="rescue"><span>🛂</span><b>Not For Sale</b><small>Stop fake-job recruiters</small></button>
+          <button class="mode" data-mode="sandbox"><span>🏛️</span><b>Treasury Tycoon</b><small>Policy sandbox, no fighting</small></button>
         </div>
-        <div class="row center">
-          <button class="btn ghost" data-help>❓ How to play</button>
-          <button class="btn ghost" data-codex>📓 Civic Notebook (${G.Game.codex.size}/${Object.keys(G.CODEX).length})</button>
-          <button class="btn ghost" data-mute>${G.Audio.muted ? '🔇 Sound off' : '🔊 Sound on'}</button>
+        <div class="links">
+          <button class="link" data-help>How to play</button> · <button class="link" data-codex>Civic Notebook (${G.Game.codex.size}/${Object.keys(G.CODEX).length})</button>
         </div>
-        <p class="fine">Satire. All characters and the country are fictional. The serious parts — prices, debt, fake-job trafficking, ghost workers — are real problems across the region.</p>
+        <p class="fine">Satire. All characters and the country are fictional; the problems are real. Press M to mute.</p>
       </div>`, { size: 'wide', cls: 'title-wrap' });
     on(w, '[data-mode]', (el) => { G.Audio.init(); UI.close(w); UI.showCreator(el.dataset.mode); });
     on(w, '[data-help]', () => UI.showHelp());
     on(w, '[data-codex]', () => UI.showCodex());
-    on(w, '[data-mute]', (el) => { G.Audio.init(); const m = G.Audio.toggleMute(); el.textContent = m ? '🔇 Sound off' : '🔊 Sound on'; });
   };
 
   const HATS = [[null, 'None'], ['cap', 'Cap'], ['afro', 'Afro'], ['headwrap', 'Headwrap'], ['bucket', 'Bucket hat'], ['beanie', 'Beanie']];
@@ -276,6 +293,8 @@
           </ul>
         </div>
       </div>
+      <h3>🔥 Linda Mtaa</h3>
+      <p>Politicians send swarms of paid goons. Arsonists set buildings alight: stand next to a burning building and press <kbd>E</kbd> to throw water. Between swarms, repair, add defences and pass policies that cut the chaos at its source.</p>
       <h3>🔁 The ripple</h3>
       <p>Every night the simulation runs: your budget becomes clinics and classrooms (minus what leaks to corruption), prices move, recruiters respond to unemployment. The <b>Ripple Report</b> shows how each decision reached your family. The fights change too: more potholes slow you, corruption gives bosses <b>Impunity armour</b>, unemployment fills the bus stage with recruiters, and hospital quality sets your max HP.</p>
       <div class="row right"><button class="btn" data-close>Got it</button></div>`, { size: 'wide', closable: true });
@@ -287,16 +306,14 @@
       <h2>Paused</h2>
       <div class="stack">
         <button class="btn big" data-close>▶ Resume</button>
-        <button class="btn" data-help>❓ How to play</button>
-        <button class="btn" data-codex>📓 Civic Notebook</button>
-        <button class="btn" data-mute>${G.Audio.muted ? '🔇 Sound: off' : '🔊 Sound: on'}</button>
-        <button class="btn" data-music>${G.Audio.musicOn ? '🎵 Music: on' : '🎵 Music: off'}</button>
-        <button class="btn ghost" data-quit>🚪 Quit to title</button>
+        <button class="btn" data-help>How to play</button>
+        <button class="btn" data-codex>Civic Notebook</button>
+        <button class="btn" data-mute>${G.Audio.muted ? 'Sound: off' : 'Sound: on'}</button>
+        <button class="btn ghost" data-quit>Quit to title</button>
       </div>`, { closable: true });
     on(w, '[data-help]', () => UI.showHelp());
     on(w, '[data-codex]', () => UI.showCodex());
-    on(w, '[data-mute]', (el) => { G.Audio.init(); el.textContent = G.Audio.toggleMute() ? '🔇 Sound: off' : '🔊 Sound: on'; });
-    on(w, '[data-music]', (el) => { G.Audio.musicOn = !G.Audio.musicOn; el.textContent = G.Audio.musicOn ? '🎵 Music: on' : '🎵 Music: off'; });
+    on(w, '[data-mute]', (el) => { G.Audio.init(); el.textContent = G.Audio.toggleMute() ? 'Sound: off' : 'Sound: on'; });
     on(w, '[data-quit]', () => { G.Game.toTitle(); });
   };
 
@@ -534,6 +551,85 @@
       <div class="row right"><button class="btn ghost" data-title>Title</button><button class="btn big" data-again>Play again</button></div>`, {});
     on(w, '[data-title]', () => G.Game.toTitle());
     on(w, '[data-again]', () => { UI.close(w); G.Game.newSession('rescue', G.S.avatar); });
+  };
+
+  // =====================================================================
+  // defence mode: intro, between-swarm prep, end screen
+  // =====================================================================
+  UI.showDefenceIntro = function (S, cb) {
+    const w = UI.modal(`
+      <h2>🔥 Linda Mtaa</h2>
+      <p>Politicians are paying gangs of goons to wreck the neighbourhood and blame each other. ${G.Game.DEF_WAVES} swarms are coming. Keep the hospital, school, Ministry, the salon and your home standing.</p>
+      <ul>
+        <li><b>Goons</b> come straight for you. <b>Arsonists</b> 🔥 run to buildings and set them alight. <b>Vandals</b> smash walls.</li>
+        <li>Buildings on fire burn down fast: stand next to one and press <kbd>E</kbd> to throw water.</li>
+        <li>Between swarms, spend what you earn: repair, add defences, and pass policies that cut the chaos at its source.</li>
+        <li>If <b>stability</b> hits zero, or every building falls, it's over.</li>
+      </ul>
+      <details class="fact"><summary>📓 The real-world bit</summary><p>${esc(G.CODEX.unrest.b)}</p></details>
+      <div class="row right"><button class="btn big" data-go>Start ▶</button></div>`, { size: 'mid' });
+    on(w, '[data-go]', () => { UI.close(w); cb(); });
+  };
+
+  UI.showDefencePrep = function (S, cb) {
+    const D = S.def, Gm = G.Game;
+    const w = UI.modal('<div class="dp"></div>', { size: 'wide' });
+    const box = $('.dp', w);
+    const hpCol = (v) => (v > 60 ? '#22a861' : v > 30 ? '#f29d12' : '#e5484d');
+    const render = () => {
+      const money = S.household.wallet, next = D.wave + 1;
+      const boss = { 4: 'tumbo', 8: 'kiti' }[next];
+      box.innerHTML = `
+        <h2>Swarm ${D.wave} beaten. Rebuild and get ready.</h2>
+        <p class="muted">You earned <b>Sh ${fmt(D.lastPay)}</b>. Swarm ${next} of ${Gm.DEF_WAVES} is next${boss ? ', and <b>' + esc(G.BOSSES[boss].name) + '</b> is coming in person' : ''}.</p>
+        <div class="dp-top"><span class="pill money">💰 Sh ${fmt(money)}</span><div class="sbar"><span>Stability</span><div><i style="width:${Math.round(D.stability)}%;background:${hpCol(D.stability)}"></i></div><b>${Math.round(D.stability)}</b></div></div>
+        <h3>Buildings</h3>
+        <div class="dp-bldgs">${D.bldgs.map((b, i) => {
+          const rc = Gm.defRepairCost(b), f = Gm.FORTIFY[b.tier];
+          return `<div class="dp-b ${b.ruined ? 'ruined' : ''}">
+            <div class="dp-bh"><b>${b.ruined ? '💀' : b.defIcon} ${esc(b.defName)}</b><span>${b.ruined ? 'Ruined' : Math.round(b.hp) + '%'}</span></div>
+            <div class="dp-hp"><i style="width:${Math.max(0, b.hp)}%;background:${hpCol(b.hp)}"></i></div>
+            <div class="dp-tier">${b.tier ? Gm.FORTIFY.slice(0, b.tier).map((x) => '<span title="' + esc(x.desc) + '">' + x.icon + ' ' + esc(x.name) + '</span>').join('') : '<span class="muted">No defences yet</span>'}</div>
+            <div class="dp-btns">
+              ${rc ? `<button class="btn small" data-rep="${i}" ${money < rc ? 'disabled' : ''}>${b.ruined ? 'Rebuild' : 'Repair'} · Sh ${fmt(rc)}</button>` : ''}
+              ${f && !b.ruined ? `<button class="btn small ghost" data-fort="${i}" title="${esc(f.desc)}" ${money < f.cost ? 'disabled' : ''}>+ ${f.icon} ${esc(f.name)} · Sh ${fmt(f.cost)}</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')}</div>
+        <h3>Policies <small>pass as many as you can afford</small></h3>
+        <div class="dp-pols">${D.offer.map((p) => {
+          const done = D.passed.includes(p.id);
+          return `<button class="dp-pol ${done ? 'on' : ''}" data-pol="${p.id}" ${done || money < p.cost ? 'disabled' : ''}><b>${p.icon} ${esc(p.name)}</b><small>${esc(p.desc)}</small><i>${done ? 'Passed ✔' : 'Sh ' + fmt(p.cost)}</i></button>`;
+        }).join('')}</div>
+        <div class="row right"><button class="btn big" data-go>Start swarm ${next} ▶</button></div>`;
+    };
+    box.addEventListener('click', (ev) => {
+      const t = ev.target.closest('button');
+      if (!t || t.disabled) return;
+      G.sfx('ui');
+      if (t.dataset.go != null) { UI.close(w); cb(); return; }
+      let ok = false;
+      if (t.dataset.rep != null) ok = Gm.defRepair(D.bldgs[+t.dataset.rep]);
+      else if (t.dataset.fort != null) ok = Gm.defFortify(D.bldgs[+t.dataset.fort]);
+      else if (t.dataset.pol != null) ok = Gm.defPolicy(t.dataset.pol);
+      if (ok) G.sfx('coin');
+      render();
+    });
+    render();
+  };
+
+  UI.showDefenceOver = function (S, win) {
+    const D = S.def;
+    const standing = D.bldgs.filter((b) => !b.ruined).length;
+    const pol = D.passed.map((id) => G.Game.DEF_POLICIES.find((p) => p.id === id).name);
+    const w = UI.modal(`
+      <h2>${win ? '🏆 Mtaa still stands!' : '🔥 The mtaa fell into chaos.'}</h2>
+      <p>${win ? 'You held off all ' + G.Game.DEF_WAVES + ' swarms.' : 'You lasted until swarm ' + D.wave + ' of ' + G.Game.DEF_WAVES + '.'} Buildings standing: <b>${standing}/${D.bldgs.length}</b> · goons stopped: <b>${S.stats.beaten}</b> · fires put out: <b>${D.doused}</b> · stability: <b>${Math.round(D.stability)}</b>.</p>
+      <p>Policies passed: ${pol.length ? pol.map(esc).join(', ') : 'none'}.</p>
+      <p class="fact-plain">📓 ${esc(G.CODEX.unrest.d)}</p>
+      <div class="row right"><button class="btn ghost" data-title>Title</button><button class="btn big" data-again>Play again</button></div>`, { size: 'mid' });
+    on(w, '[data-title]', () => G.Game.toTitle());
+    on(w, '[data-again]', () => { UI.close(w); G.Game.newSession('defence', G.S.avatar); });
   };
 
   UI.showQuiz = function (S, intro, cb) {
@@ -873,8 +969,7 @@
   UI.touchVisible = function (show) {
     const t = $('#touch');
     if (!t) return;
-    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    t.classList.toggle('hidden', !(show && isTouch));
+    t.classList.toggle('hidden', !(show && isTouch()));
   };
   UI.initTouch = function () {
     const t = $('#touch');
@@ -891,7 +986,5 @@
   // HUD buttons
   UI.initHUD = function () {
     $('#btn-menu').addEventListener('click', () => { if (!UI.modalOpen) UI.showPause(); });
-    $('#btn-notebook').addEventListener('click', () => { if (!UI.modalOpen) UI.showCodex(); });
-    $('#btn-mute').addEventListener('click', (e) => { G.Audio.init(); e.target.textContent = G.Audio.toggleMute() ? '🔇' : '🔊'; });
   };
 })();
