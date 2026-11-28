@@ -23,7 +23,7 @@ Works with keyboard or touch (on-screen joystick + buttons on phones/tablets).
 
 | Mode | What it is |
 | --- | --- |
-| **Siku Kumi** (campaign) | 10 days in Mtaa. Each morning: a satirical newspaper and 1–2 decision memos. Each day: fights break out around town while you manage buildings. Each night: the **Ripple Report** shows how your choices reached your family. Ends with a graded report card and epilogue. |
+| **Siku Kumi** (campaign) | 10 days in Mtaa. Each morning: a satirical newspaper and 1–2 decision memos. Each day: fights break out around town while you manage buildings. Each night: the **Ripple Report** shows how your choices reached your family. Ends with a graded report card and epilogue. Progress **autosaves every morning**, so you can close the tab and pick it up later with *Continue* on the title screen. |
 | **Political Showdown** | Boss rush against four politicians. Before each fight, pass one reform — most of them weaken the bosses' *Impunity armour*. |
 | **Not For Sale** | Endless waves at the bus stage. Stop recruiters dragging youths to the "Overseas Jobs Express" van; warn youths before they're lured; spot red flags in job ads between waves. |
 | **Treasury Tycoon** | Pure policy sandbox — no fighting. Tweak budgets, advance days, watch the trend charts. |
