@@ -464,6 +464,8 @@
     const look = Object.assign({}, G.LOOKS[d.look]);
     if (type === 'goon') { look.shirt = G.pick(['#f1c40f', '#e67e22', '#27ae60', '#e74c3c']); look.hatColor = look.shirt; look.skin = G.pick(G.SKINS); look.shirtText = G.pick(['VOTE\n4 ME', 'TUMBO\n2027', 'HUSTLE\n4 CASH', 'PAID\nCROWD']); }
     if (type === 'recruiter' || type === 'commission') look.skin = G.pick(G.SKINS);
+    if (type === 'arsonist') { look.skin = G.pick(G.SKINS); look.shirt = '#2d3436'; look.hat = 'beanie'; look.hatColor = '#111'; look.shirtText = G.pick(['CHAOS\nINC', 'PAID\nCROWD', 'BURN\n4 CASH']); }
+    if (type === 'vandal') { look.skin = G.pick(G.SKINS); look.shirt = '#7f8c8d'; look.hat = 'bucket'; look.hatColor = '#c0392b'; look.shirtText = G.pick(['RUNGU\nCREW', 'SMASH\n2027']); look.scale = 1.15; }
     return Object.assign({
       kind: 'enemy', type, def: d, look, x, y, z: 0, vx: 0, vy: 0, yaw: Math.random() * 6, r: 0.32 * (look.scale || 1),
       hp: d.hp, maxHp: d.hp, state: 'idle', st: 0, cd: Math.random(), flash: 0, aggro: false, heavy: !!d.heavy,
@@ -486,10 +488,11 @@
     if (e.state === 'getup') { e.st -= dt; e.tilt = G.lerp(e.tilt, 0, dt * 12); if (e.st <= 0) { e.state = 'chase'; e.tilt = 0; e.down = false; } walkPose(e, dt, false); return; }
     e.tilt = 0; e.down = false;
     e.quipT -= dt;
-    if (e.quipT <= 0 && (e.aggro || e.recruiter)) { e.quipT = G.rand(5, 10); G.say(e, G.pick(e.def.quips), 2); }
+    if (e.quipT <= 0 && (e.aggro || e.recruiter || e.def.raider)) { e.quipT = G.rand(5, 10); G.say(e, G.pick(e.def.quips), 2); }
 
     if (S.passive) { e.aggro = false; }
     else if (e.recruiter && G.recruiterAI(e, dt, S)) return;
+    else if (e.def.raider && G.raiderAI && G.raiderAI(e, dt, S)) return;
 
     const dP = G.dist(e, p);
     if (!e.aggro) {

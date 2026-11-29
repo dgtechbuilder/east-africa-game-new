@@ -24,7 +24,7 @@
 
   function globalKeys() {
     const S = G.S;
-    if (G.hit('m')) { G.Audio.init(); const m = G.Audio.toggleMute(); const b = document.getElementById('btn-mute'); if (b) b.textContent = m ? '🔇' : '🔊'; }
+    if (G.hit('m')) { G.Audio.init(); G.UI.toast(G.Audio.toggleMute() ? '🔇 Sound off (M)' : '🔊 Sound on (M)', 'info', 1.5); }
     if (G.hit('=') || G.hit('+')) G.zoomMul = G.clamp(G.zoomMul * 1.12, 0.6, 1.8);
     if (G.hit('-') || G.hit('_')) G.zoomMul = G.clamp(G.zoomMul / 1.12, 0.6, 1.8);
     if (!S || S.passive) return;

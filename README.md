@@ -24,6 +24,7 @@ Works with keyboard or touch (on-screen joystick + buttons on phones/tablets).
 | Mode | What it is |
 | --- | --- |
 | **Siku Kumi** (campaign) | 10 days in Mtaa. Each morning: a satirical newspaper and 1–2 decision memos. Each day: fights break out around town while you manage buildings. Each night: the **Ripple Report** shows how your choices reached your family. Ends with a graded report card and epilogue. Progress **autosaves every morning**, so you can close the tab and pick it up later with *Continue* on the title screen. |
+| **Linda Mtaa** (new) | Defend the neighbourhood from 8 swarms of goons paid by politicians. Arsonists set buildings on fire (stand close and press E to put it out), vandals smash walls, and two politicians turn up in person. Between swarms, repair, fortify buildings (fire points, wall & gate, lights & CCTV) and pass policies that cut the chaos at its source. Lose if stability hits zero. |
 | **Political Showdown** | Boss rush against four politicians. Before each fight, pass one reform — most of them weaken the bosses' *Impunity armour*. |
 | **Not For Sale** | Endless waves at the bus stage. Stop recruiters dragging youths to the "Overseas Jobs Express" van; warn youths before they're lured; spot red flags in job ads between waves. |
 | **Treasury Tycoon** | Pure policy sandbox — no fighting. Tweak budgets, advance days, watch the trend charts. |
@@ -37,8 +38,8 @@ Works with keyboard or touch (on-screen joystick + buttons on phones/tablets).
 | K | Mtaa Kick (heavy, knocks down) |
 | L | *Sauti ya Mwananchi* — shockwave special when HOPE is full |
 | Space | Dodge roll (invincible) |
-| E | Interact: enter buildings, warn youths about red flags |
-| N / Esc / M / + − | Civic Notebook / menu / mute / zoom |
+| E | Interact: enter buildings, warn youths about red flags, put out fires |
+| N / Esc / M / + − | Civic Notebook / menu / mute / zoom (the on-screen ☰ button opens the menu) |
 
 ## How the fight and the sim connect
 

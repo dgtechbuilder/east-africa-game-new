@@ -73,6 +73,7 @@
     if (mode === 'boss') Game.bossRushStart();
     if (mode === 'rescue') Game.rescueStart();
     if (mode === 'sandbox') Game.sandboxStart();
+    if (mode === 'defence') Game.defenceStart();
     if (mode === 'attract') Game.attractStart();
     G.UI.showHUD(!S.passive);
     return S;
@@ -344,6 +345,11 @@
     G.sfx('bad');
     FX.text(S.player.x, S.player.y, 2.6, 'K.O.!', '#e74c3c', 30, { life: 1.5, max: 1.5 });
     if (S.mode === 'boss') { setTimeout(() => G.UI.showBossRetry(), 1300); return; }
+    if (S.mode === 'defence') {
+      if (S.def) S.def.stability = Math.max(0, S.def.stability - 6);
+      setTimeout(() => { const p = S.player; p.hp = p.maxHp; p.state = 'idle'; p.tilt = 0; p.down = false; p.inv = 2.5; p.x = LOC.cross[0] - 1.5; p.y = LOC.cross[1] + 2.5; Game.camSnap = true; G.UI.toast('Back on your feet! While you were down the goons ran riot (stability −6).', 'bad', 4); }, 1800);
+      return;
+    }
     if (S.mode === 'rescue') {
       setTimeout(() => { const p = S.player; p.hp = p.maxHp; p.state = 'idle'; p.tilt = 0; p.down = false; p.inv = 2; p.x = 21.5; p.y = 24.5; Game.camSnap = true; G.UI.toast('Back on your feet! Youths still need you.', 'info', 3); }, 1800);
       return;
@@ -748,6 +754,276 @@
   };
 
   // =====================================================================
+  // DEFENCE — Linda Mtaa: goon swarms, fires, rebuild between swarms
+  // =====================================================================
+  const DEF_WAVES = 8;
+  Game.DEF_WAVES = DEF_WAVES;
+  const DEF_BLDGS = ['ministry', 'hospital', 'school', 'home', 'shop'];
+  const DEF_LABEL = { shop: ['💇', 'Salon & Cyber'] };
+  const DEF_BOSS = { 4: 'tumbo', 8: 'kiti' };
+  const SPONSORS = ['tumbo', 'tenda', 'sijui', 'kiti'];
+  const ENTRIES = [[0.9, 15.5, 'west road'], [31.1, 16.5, 'east road'], [15.5, 0.9, 'north road'], [16.5, 31.1, 'south road']];
+  Game.FORTIFY = [
+    { icon: '🧯', name: 'Fire points', cost: 400, desc: 'Fires here spread half as fast and slowly die out on their own.' },
+    { icon: '🧱', name: 'Wall & gate', cost: 550, desc: 'Arsonists take twice as long to light it; vandals do half damage.' },
+    { icon: '💡', name: 'Lights & CCTV', cost: 450, desc: 'Raiders working here are 40% slower.' },
+  ];
+  Game.DEF_POLICIES = [
+    { id: 'trace', icon: '🔍', name: 'Trace the money', cost: 900, codex: 'oversight', desc: 'Audit who pays the gangs. Swarms 15% smaller; politicians\' Impunity armour drops.', fx: (S) => { S.def.mods.swarm *= 0.85; S.nation.corruption -= 12; } },
+    { id: 'police', icon: '👮', name: 'Community policing', cost: 700, desc: 'Officers who know the mtaa. Goons hit 25% softer.', fx: (S) => { S.enemyDmgMul *= 0.75; } },
+    { id: 'fire', icon: '🚒', name: 'Fund the fire service', cost: 800, desc: 'Every fire spreads 40% slower and does less damage.', fx: (S) => { S.def.mods.fire *= 0.6; } },
+    { id: 'jobs', icon: '🧰', name: 'Youth jobs programme', cost: 1000, codex: 'handouts', desc: 'Fewer idle youths for hire. Swarms 25% smaller.', fx: (S) => { S.def.mods.swarm *= 0.75; } },
+    { id: 'prosecute', icon: '⚖️', name: 'Prosecute the sponsors', cost: 1200, codex: 'impunity', desc: 'Charge the politicians, not just the foot soldiers. Half as many arsonists; Impunity armour drops.', fx: (S) => { S.def.mods.arson *= 0.5; S.nation.corruption -= 10; } },
+    { id: 'peace', icon: '🕊️', name: 'Peace committees', cost: 600, desc: 'Elders, youth and traders talk early. Stability +12 now and +3 more after every swarm.', fx: (S) => { S.def.stability += 12; S.def.mods.stabBonus += 3; } },
+    { id: 'factcheck', icon: '📻', name: 'Fact-check the rumours', cost: 500, desc: 'Fewer people fall for paid rumours. Goons move 15% slower.', fx: (S) => { S.enemySpeedMul = (S.enemySpeedMul || 1) * 0.85; } },
+    { id: 'uhc', icon: '🏥', name: 'Health cover for all', cost: 700, codex: 'health', desc: '+30 max HP and a full heal.', fx: (S) => { S.bonusHp += 30; S.player.maxHp = Sim.playerMaxHp(S); S.player.hp = S.player.maxHp; } },
+  ];
+
+  Game.defenceStart = function () {
+    const S = G.S;
+    S.dayLen = 1e9; S.wave = 0;
+    const D = (S.def = { wave: 0, stability: 55, queue: [], active: false, over: false, doused: 0, passed: [], offer: [], lastPay: 0,
+      mods: { swarm: 1, arson: 1, fire: 1, stabBonus: 0 } });
+    D.bldgs = DEF_BLDGS.map((id) => {
+      const b = W.buildings.find((x) => x.id === id);
+      const lab = DEF_LABEL[id] || [b.icon, b.name];
+      Object.assign(b, { hp: 100, fire: 0, tier: 0, ruined: false, defIcon: lab[0], defName: lab[1], ht0: b.ht, sign0: b.sign || null });
+      const rnd = G.seeded(id.length * 31 + b.x);
+      b.flames = []; for (let k = 0; k < 7; k++) b.flames.push([b.x + 0.4 + rnd() * (b.w - 0.8), b.y + 0.4 + rnd() * (b.h - 0.8), rnd() * 6]);
+      return b;
+    });
+    S.player.x = LOC.cross[0] - 1.5; S.player.y = LOC.cross[1] + 2.5; S.player.hope = 40;
+    Game.camSnap = true;
+    G.UI.showDefenceIntro(S, () => Game.defenceWave());
+  };
+
+  Game.defenceWave = function () {
+    const S = G.S, D = S.def;
+    D.wave++; S.wave = D.wave;
+    const w = D.wave, m = D.mods;
+    const sponsor = G.BOSSES[DEF_BOSS[w] || SPONSORS[(w - 1) % SPONSORS.length]];
+    let goons = Math.round((2 + w) * m.swarm) + (D.stability < 30 ? 2 : 0);
+    const ars = Math.max(1, Math.round((1 + w * 0.7) * m.swarm * m.arson));
+    const vans = Math.round(Math.floor(w / 2) * m.swarm);
+    goons = Math.max(2, goons);
+    const units = G.shuffle([].concat(Array(goons).fill('goon'), Array(ars).fill('arsonist'), Array(vans).fill('vandal')));
+    D.queue = [];
+    const groups = Math.ceil(units.length / 4);
+    const entries = G.shuffle(ENTRIES.slice());
+    for (let g = 0; g < groups; g++) {
+      const ent = entries[g % entries.length];
+      units.slice(g * 4, g * 4 + 4).forEach((type, k) => D.queue.push({ at: S.time + 1.5 + g * 7 + k * 0.5, type, ent, first: k === 0 }));
+    }
+    D.total = units.length;
+    S.events = [];
+    if (DEF_BOSS[w]) {
+      const ev = Game.makeEvent('boss:' + DEF_BOSS[w], 0);
+      ev.x = LOC.cross[0]; ev.y = LOC.cross[1];
+      S.events = [ev]; ev.state = 'active';
+    }
+    D.active = true;
+    G.sfx('alert');
+    G.UI.toast('📢 Swarm ' + w + '/' + DEF_WAVES + ': ' + sponsor.name + ' paid ' + units.length + ' goons to cause chaos!', 'warn', 5);
+  };
+
+  function rectDist(p, b) {
+    const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w)), dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
+    return Math.hypot(dx, dy);
+  }
+  function buildingSpot(b) {
+    const base = b.face === 'x' ? [b.x + b.w + 0.6, b.y + 0.3 + Math.random() * (b.h - 0.6)] : [b.x + 0.3 + Math.random() * (b.w - 0.6), b.y + b.h + 0.6];
+    return Game.freeSpot(base[0], base[1], 0.7);
+  }
+  function pickTarget(e, D) {
+    const c = D.bldgs.filter((b) => !b.ruined);
+    if (!c.length) return null;
+    const wt = (b) => (b.fire > 0 ? 0.35 : 1) * (b.tier >= 2 ? 0.6 : 1) / (1 + rectDist(e, b) / 8);
+    let r = Math.random() * c.reduce((a, b) => a + wt(b), 0);
+    for (const b of c) { r -= wt(b); if (r <= 0) return b; }
+    return c[0];
+  }
+
+  // raiders (arsonists, vandals) go for buildings; they only fight when you get in their way
+  G.raiderAI = function (e, dt, S) {
+    const D = S.def;
+    if (!D || D.over) return false;
+    const p = S.player, dP = G.dist(e, p);
+    if (p.state !== 'ko' && (dP < 1.6 || (e.hp < e.maxHp * 0.5 && dP < 3.5))) { e.aggro = true; e.workT = 0; return false; }
+    let b = e.target;
+    if (!b || b.ruined) { b = e.target = pickTarget(e, D); e.spot = null; e.workT = 0; }
+    if (!b) { e.aggro = true; return false; }
+    if (!e.spot) e.spot = buildingSpot(b);
+    const dx = e.spot[0] - e.x, dy = e.spot[1] - e.y, l = Math.hypot(dx, dy);
+    const spd = e.def.speed * (S.enemySpeedMul || 1);
+    if (l > 0.3) {
+      W.move(e, dx / l * spd * dt, dy / l * spd * dt);
+      if (Math.hypot(e.x - (e.lx || 0), e.y - (e.ly || 0)) < spd * dt * 0.2) {
+        e.stuck = (e.stuck || 0) + dt;
+        if (e.stuck > 0.5) { e.stuck = 0; e.spot = buildingSpot(b); W.move(e, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5); }
+      } else e.stuck = 0;
+      e.lx = e.x; e.ly = e.y;
+      e.yaw = Math.atan2(dy, dx); G.walkPose(e, dt, true, spd);
+      if (e.type === 'arsonist') e.pose.aR = -1.3;
+      return true;
+    }
+    e.yaw = Math.atan2(b.y + b.h / 2 - e.y, b.x + b.w / 2 - e.x);
+    G.walkPose(e, dt, false);
+    e.workT = (e.workT || 0) + dt * (b.tier >= 3 ? 0.6 : 1);
+    if (e.type === 'arsonist') {
+      e.pose.aR = -2.4 + Math.sin(S.t * 20) * 0.2; e.expr = 'grin';
+      if (e.workT >= 2.0 * (b.tier >= 2 ? 2 : 1)) {
+        e.workT = 0; Game.ignite(b, 0.3);
+        G.say(e, G.pick(['Done! Pay me!', 'Next building!', 'Burn it all!']), 1.6);
+        e.target = null;
+      }
+    } else {
+      const k = (e.workT % 1.1) / 1.1; e.pose.aL = -3 * (1 - k); e.pose.aR = -3 * (1 - k); e.expr = 'angry';
+      if (e.workT >= 1.1) { e.workT = 0; Game.damageBuilding(b, 4 * (b.tier >= 2 ? 0.5 : 1), e); }
+    }
+    return true;
+  };
+
+  Game.ignite = function (b, amt) {
+    const S = G.S, D = S.def;
+    if (!D || b.ruined) return;
+    const was = b.fire > 0;
+    b.fire = Math.max(b.fire, amt);
+    D.stability -= 2;
+    FX.burst(b.x + b.w / 2, b.y + b.h, b.ht0 * 0.6, 10, ['#e67e22', '#f1c40f', '#e74c3c'], 3);
+    if (!was) { G.sfx('alert'); G.UI.toast('🔥 ' + b.defName + ' is on fire! Get close and press E to put it out.', 'bad', 4); }
+    Game.unlock('unrest');
+  };
+  Game.damageBuilding = function (b, amt, by) {
+    const D = G.S.def;
+    if (!D || b.ruined) return;
+    b.hp -= amt; D.stability -= amt * 0.1;
+    const x = by ? by.x + Math.cos(by.yaw) * 0.5 : b.x + b.w / 2, y = by ? by.y + Math.sin(by.yaw) * 0.5 : b.y + b.h;
+    FX.burst(x, y, 0.9, 5, [b.wall, '#7f8c8d', '#ecf0f1'], 3);
+    FX.text(x, y, 1.6, '-' + Math.round(amt), '#bdc3c7', 13);
+    G.sfx('heavy');
+  };
+  Game.ruinBuilding = function (b) {
+    const S = G.S, D = S.def;
+    b.ruined = true; b.fire = 0; b.hp = 0;
+    b.ht = Math.max(0.7, b.ht0 * 0.4); b.sign = null;
+    D.stability -= 12;
+    FX.shake = 14;
+    FX.burst(b.x + b.w / 2, b.y + b.h / 2, 1, 26, ['#2d3436', '#636e72', '#e67e22'], 5);
+    G.sfx('bad');
+    G.UI.toast('💀 ' + b.defName + ' has been destroyed. Stability −12.', 'bad', 5);
+    S.enemies.forEach((e) => { if (e.target === b) e.target = null; });
+  };
+  Game.douse = function (b) {
+    const S = G.S, D = S.def, p = S.player;
+    b.fire = Math.max(0, b.fire - 0.34);
+    const fx = G.clamp(p.x, b.x, b.x + b.w), fy = G.clamp(p.y, b.y, b.y + b.h);
+    FX.burst(fx, fy, 1.4, 14, ['#74b9ff', '#dff9fb', '#0984e3'], 3);
+    G.say(p, G.pick(['Maji! Maji!', 'Pass the bucket!', 'Not today!']), 1.2);
+    G.sfx('heal');
+    if (b.fire <= 0) { D.doused++; p.hope = Math.min(100, p.hope + 8); G.UI.toast('💧 Fire out at ' + b.defName + '!', 'good', 3); }
+  };
+
+  Game.defenceUpdate = function (dt) {
+    const S = G.S, D = S.def;
+    if (!D || D.over) return;
+    D.queue = D.queue.filter((q) => {
+      if (S.time < q.at) return true;
+      const e = Game.spawnEnemy(q.type, q.ent[0], q.ent[1], null);
+      if (q.type === 'goon') { e.aggro = true; e.aggroR = 99; }
+      if (q.first) G.UI.toast('⚠️ Goons pouring in from the ' + q.ent[2] + '!', 'warn', 3);
+      return false;
+    });
+    if (!D.queue.length) for (const ev of S.events) if (ev.type === 'boss' && ev.state === 'active' && !ev.spawned) Game.spawnBoss(ev);
+    for (const b of D.bldgs) {
+      if (b.ruined) continue;
+      if (b.fire > 0) {
+        const fp = b.tier >= 1;
+        b.fire = Math.min(1, b.fire + dt * 0.035 * D.mods.fire * (fp ? 0.5 : 1));
+        if (fp) b.fire -= dt * 0.03;
+        b.hp -= dt * b.fire * 5 * D.mods.fire;
+        D.stability -= dt * b.fire * 0.3;
+        if (b.fire <= 0) { b.fire = 0; G.UI.toast('🧯 The fire points put out the blaze at ' + b.defName + '.', 'good', 3); }
+      }
+      if (b.hp <= 0) Game.ruinBuilding(b);
+    }
+    D.stability = G.clamp(D.stability, 0, 100);
+    if (D.stability <= 0 || D.bldgs.every((b) => b.ruined)) {
+      D.over = true; D.active = false;
+      setTimeout(() => { if (G.S === S) G.UI.showDefenceOver(S, false); }, 1300);
+      return;
+    }
+    if (D.active && !D.queue.length && !S.enemies.some((e) => !e.dead) && !S.events.some((ev) => ev.state === 'active')) Game.defenceWaveClear();
+  };
+
+  Game.defenceWaveClear = function () {
+    const S = G.S, D = S.def, p = S.player;
+    if (!D.active) return;
+    D.active = false;
+    let fires = 0;
+    D.bldgs.forEach((b) => { if (b.fire > 0) { fires++; b.fire = 0; } });
+    const intact = D.bldgs.filter((b) => !b.ruined).length;
+    D.lastPay = 250 + 60 * D.wave + 50 * intact;
+    S.household.wallet += D.lastPay;
+    D.stability = Math.min(100, D.stability + 4 + D.mods.stabBonus);
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
+    p.hope = Math.min(100, p.hope + 15);
+    G.sfx('good');
+    G.UI.toast('✅ Swarm ' + D.wave + ' beaten! +Sh ' + D.lastPay + (fires ? ' · neighbours put out the last fires' : ''), 'good', 4);
+    Game.unlock('unrest');
+    if (D.wave >= DEF_WAVES) { D.over = true; setTimeout(() => { if (G.S === S) G.UI.showDefenceOver(S, true); }, 1500); return; }
+    D.offer = G.shuffle(Game.DEF_POLICIES.filter((x) => !D.passed.includes(x.id))).slice(0, 3);
+    setTimeout(() => { if (G.S === S && !D.over) G.UI.showDefencePrep(S, () => Game.defenceWave()); }, 1500);
+  };
+
+  Game.defRepairCost = (b) => (b.ruined ? 1500 : Math.ceil((100 - b.hp) * 0.5) * 10);
+  Game.defRepair = function (b) {
+    const S = G.S, hh = S.household, c = Game.defRepairCost(b);
+    if (!c || hh.wallet < c) return false;
+    hh.wallet -= c;
+    if (b.ruined) { b.ruined = false; b.hp = 60; b.ht = b.ht0; b.sign = b.sign0; S.def.stability = Math.min(100, S.def.stability + 5); }
+    else b.hp = 100;
+    return true;
+  };
+  Game.defFortify = function (b) {
+    const S = G.S, hh = S.household, f = Game.FORTIFY[b.tier];
+    if (!f || b.ruined || hh.wallet < f.cost) return false;
+    hh.wallet -= f.cost; b.tier++;
+    return true;
+  };
+  Game.defPolicy = function (id) {
+    const S = G.S, D = S.def, pol = Game.DEF_POLICIES.find((x) => x.id === id);
+    if (!pol || D.passed.includes(id) || S.household.wallet < pol.cost) return false;
+    S.household.wallet -= pol.cost;
+    D.passed.push(id); pol.fx(S); Sim.clampAll(S);
+    D.stability = G.clamp(D.stability, 0, 100);
+    if (pol.codex) Game.unlock(pol.codex);
+    return true;
+  };
+
+  function drawFire(ctx, b, t) {
+    const I = G.M.id(), f = b.fire, n = 2 + Math.round(f * 5), z = G.view.zoom;
+    for (let i = 0; i < n; i++) {
+      const [x, y, sd] = b.flames[i];
+      const fl = 0.75 + 0.25 * Math.sin(t * 11 + sd), H = (0.5 + 0.9 * f) * fl;
+      const g = G.w2s(x, y, b.ht + H * 0.45), gr = ctx.createRadialGradient(g[0], g[1], 0, g[0], g[1], 70 * z * (0.6 + f));
+      gr.addColorStop(0, 'rgba(255,140,20,' + (0.35 * fl).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,90,0,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(g[0], g[1], 70 * z * (0.6 + f), 0, Math.PI * 2); ctx.fill();
+      // tapered flame: red base, orange body, yellow tip, each jittering
+      const jx = Math.sin(t * 13 + sd * 2) * 0.05, jy = Math.cos(t * 11 + sd) * 0.05;
+      G.drawBox(ctx, I, [x, y, b.ht + H * 0.18], [0.26, 0.26, H * 0.18], '#d63031');
+      G.drawBox(ctx, I, [x + jx, y + jy, b.ht + H * 0.36 + H * 0.2], [0.18, 0.18, H * 0.22], '#ff7a00');
+      G.drawBox(ctx, I, [x + jx * 2, y + jy * 2, b.ht + H * 0.78 + H * 0.12], [0.09, 0.09, H * 0.12], '#ffe259');
+    }
+    for (let k = 0; k < 4; k++) {
+      const ph = (t * 0.3 + k / 4 + b.flames[k][2]) % 1;
+      const s = G.w2s(b.flames[k][0], b.flames[k][1], b.ht + 0.7 + ph * 3.4);
+      ctx.fillStyle = 'rgba(55,55,60,' + (0.55 * (1 - ph) * (0.5 + f)).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(s[0] + Math.sin(t + k) * 6 * z, s[1], (8 + ph * 24) * z, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  Game.drawFire = drawFire;
+
+  // =====================================================================
   // SANDBOX — Treasury Tycoon
   // =====================================================================
   Game.sandboxStart = function () {
@@ -789,6 +1065,11 @@
       if ((y.state === 'walk' || y.state === 'wait') && !y.wander) { const d = G.dist(p, y); if (d < bd) { bd = d; best = { type: 'youth', y, label: 'Warn ' + y.name + ' about fake-job red flags' }; } }
     }
     if (best) return best;
+    if (S.mode === 'defence' && S.def) {
+      let fb = null, fd = 1.9;
+      for (const b of S.def.bldgs) if (b.fire > 0 && !b.ruined) { const d = rectDist(p, b); if (d < fd) { fd = d; fb = b; } }
+      return fb ? { type: 'douse', b: fb, label: 'Put out the fire (' + Math.round(fb.fire * 100) + '%)' } : null;
+    }
     if (S.mode !== 'campaign') return null;
     for (const b of W.buildings) {
       if (!b.door || b.deco || b.noInteract) continue;
@@ -809,6 +1090,7 @@
       Game.unlock('trafficking');
       return;
     }
+    if (it.type === 'douse') { Game.douse(it.b); return; }
     if (it.type === 'building') G.UI.openPanel(it.id);
   };
 
@@ -834,6 +1116,7 @@
       if (it && (G.hit('e') || G.hit('enter'))) Game.interact(it);
       Game.updateEvents(dt);
       if (S.mode === 'rescue') Game.rescueUpdate();
+      if (S.mode === 'defence') Game.defenceUpdate(dt);
     } else {
       // sandbox: youths wander around town
       for (const y of S.youths) if (y.state === 'wait') { y.state = 'walk'; y.dest = Game.freeSpot(G.rand(3, 29), G.rand(3, 29), 3); }
@@ -915,6 +1198,7 @@
     for (const k of S.pickups) list.push({ k: k.x + k.y, f: (cx) => G.drawPickup(cx, k) });
     for (const pr of S.projectiles) list.push({ k: pr.x + pr.y + 0.1, f: (cx) => G.drawProjectile(cx, pr) });
     for (const b of S.barricades) list.push({ k: b.x + b.y + 1, f: (cx) => drawBarricade(cx, b) });
+    if (S.def) for (const b of S.def.bldgs) if (b.fire > 0 && !b.ruined) list.push({ k: b.x + b.y + b.w + b.h - 0.5, f: (cx) => drawFire(cx, b, S.t) });
     list.sort((a, b) => a.k - b.k);
     for (const d of list) d.f(ctx);
     FX.drawTop(ctx);
@@ -927,6 +1211,11 @@
         const s = G.w2s(e.x, e.y, 2.1 * (e.look.scale || 1) + 0.15), z = v.zoom, bw = 34 * z;
         ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(s[0] - bw / 2 - 1, s[1] - 1, bw + 2, 6 * z + 2);
         ctx.fillStyle = '#e74c3c'; ctx.fillRect(s[0] - bw / 2, s[1], bw * Math.max(0, e.hp / e.maxHp), 6 * z);
+      }
+      if (e.type === 'arsonist') {
+        const s = G.w2s(e.x + Math.cos(e.yaw) * 0.32, e.y + Math.sin(e.yaw) * 0.32, 2.0 * (e.look.scale || 1)), z = v.zoom, fl = 1 + Math.sin(S.t * 18 + e.seed) * 0.2;
+        ctx.fillStyle = 'rgba(230,126,34,0.9)'; ctx.beginPath(); ctx.arc(s[0], s[1], 6 * z * fl, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f9ca24'; ctx.beginPath(); ctx.arc(s[0], s[1] + 1, 3 * z * fl, 0, Math.PI * 2); ctx.fill();
       }
       if (e.carrying) { const s = G.w2s(e.x, e.y, 2.9); ctx.font = '700 ' + Math.round(12 * v.zoom) + 'px Fredoka, sans-serif'; ctx.fillStyle = '#e74c3c'; ctx.fillText('⚠ HIT HIM TO FREE ' + e.carrying.name.toUpperCase(), s[0], s[1]); }
     }
@@ -951,8 +1240,16 @@
     }
     // building labels
     ctx.font = '700 ' + Math.round(12 * Math.max(0.8, v.zoom)) + 'px Fredoka, sans-serif';
+    if (S.def) for (const b of S.def.bldgs) {
+      const s = G.w2s(b.x + b.w / 2, b.y + b.h / 2, b.ht + (b.id === 'ministry' && !b.ruined ? 2.2 : 0.9));
+      const txt = (b.ruined ? '💀 ' : b.defIcon + ' ') + b.defName + (b.ruined ? ' (ruined)' : '');
+      const tw = Math.max(ctx.measureText(txt).width + 14, 70);
+      ctx.fillStyle = b.fire > 0 ? 'rgba(255,236,224,0.95)' : 'rgba(255,255,255,0.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s[0] - tw / 2, s[1] - 11, tw, 28, 10) : ctx.rect(s[0] - tw / 2, s[1] - 11, tw, 28); ctx.fill();
+      ctx.fillStyle = '#2d3436'; ctx.fillText(txt, s[0], s[1] + 1);
+      if (!b.ruined) { const bw = tw - 16; ctx.fillStyle = '#dfe4ea'; ctx.fillRect(s[0] - bw / 2, s[1] + 10, bw, 4); ctx.fillStyle = b.hp > 60 ? '#22a861' : b.hp > 30 ? '#f29d12' : '#e5484d'; ctx.fillRect(s[0] - bw / 2, s[1] + 10, bw * Math.max(0, b.hp) / 100, 4); }
+    }
     for (const b of W.buildings) {
-      if (b.deco || !b.name) continue;
+      if (b.deco || !b.name || b.hp != null) continue;
       const s = G.w2s(b.x + b.w / 2, b.y + b.h / 2, b.ht + (b.id === 'ministry' ? 2.2 : 0.9));
       const txt = b.icon + ' ' + b.name;
       const tw = ctx.measureText(txt).width + 14;
@@ -962,8 +1259,9 @@
     // night lighting
     if (night > 0.01) drawNight(ctx, w, h, night, S);
     // off-screen event arrows
-    if (!S.passive) for (const ev of S.events) {
-      if (ev.state !== 'active') continue;
+    const marks = S.passive ? [] : S.events.filter((ev) => ev.state === 'active');
+    if (S.def && !S.passive) for (const b of S.def.bldgs) if (b.fire > 0 && !b.ruined) marks.push({ x: b.x + b.w / 2, y: b.y + b.h + 0.5, icon: '🔥', type: 'fire' });
+    for (const ev of marks) {
       const s = G.w2s(ev.x, ev.y, 0.5);
       const m = 40;
       const on = s[0] > m && s[0] < w - m && s[1] > m + 60 && s[1] < h - m;
@@ -972,7 +1270,7 @@
       const cx = w / 2, cy = h / 2, a = Math.atan2(s[1] - cy, s[0] - cx);
       const ex = G.clamp(cx + Math.cos(a) * w, m, w - m), ey = G.clamp(cy + Math.sin(a) * h, m + 70, h - m - 40);
       ctx.save(); ctx.translate(ex, ey);
-      ctx.fillStyle = ev.type === 'boss' ? '#f1c40f' : '#e74c3c';
+      ctx.fillStyle = ev.type === 'boss' ? '#f1c40f' : ev.type === 'fire' ? '#e67e22' : '#e74c3c';
       ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
       ctx.rotate(a); ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(18, -9); ctx.lineTo(18, 9); ctx.fill(); ctx.rotate(-a);
       ctx.font = '20px sans-serif'; ctx.fillText(ev.icon, 0, 1);
