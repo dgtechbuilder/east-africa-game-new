@@ -18,8 +18,33 @@
     G.UI.toast('📓 Civic Notebook: "' + G.CODEX[id].t + '" unlocked (press N)', 'info', 4);
   };
 
+  // ---------- campaign save (checkpoint each morning) ----------
+  const SAVE_KEY = 'mwananchi_campaign_v1';
+  const SAVE_FIELDS = ['day', 'nation', 'hospital', 'school', 'household', 'stats', 'pending', 'usedMemos', 'history', 'choices', 'carryBoss',
+    'bonusHp', 'hopeMul', 'dmgMul', 'evidenceMul', 'enemyDmgMul', 'takenMul', 'agencyUsedDay', 'homeworkDay', 'lastReport', 'todayMemos'];
+  Game.saveCampaign = function (S) {
+    if (!S || S.mode !== 'campaign') return;
+    const data = { v: 1, savedAt: Date.now(), avatar: S.avatar, hope: S.player ? S.player.hope : 0 };
+    SAVE_FIELDS.forEach((k) => { if (S[k] !== undefined) data[k] = S[k]; });
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
+  };
+  Game.loadCampaign = function () {
+    try {
+      const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!d || d.v !== 1 || !d.nation || !d.household || !d.avatar || !(d.day >= 1 && d.day <= Game.CAMPAIGN_DAYS)) return null;
+      return d;
+    } catch (e) { return null; }
+  };
+  Game.clearCampaign = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } };
+  Game.resumeCampaign = function () {
+    const d = Game.loadCampaign();
+    if (!d) return false;
+    Game.newSession('campaign', d.avatar, d);
+    return true;
+  };
+
   // ---------- session ----------
-  Game.newSession = function (mode, avatar) {
+  Game.newSession = function (mode, avatar, save) {
     FX.reset();
     const tb = document.getElementById('toasts'); if (tb) tb.innerHTML = '';
     W.build();
@@ -38,7 +63,13 @@
     S.history.push(Sim.snapshot(S));
     W.placePotholes(Sim.potholes(S.nation));
     Game.camSnap = true;
-    if (mode === 'campaign') Game.campaignStart();
+    if (mode === 'campaign' && save) {
+      SAVE_FIELDS.forEach((k) => { if (save[k] !== undefined) S[k] = save[k]; });
+      S.player.hope = save.hope || 0;
+      Sim.clampAll(S);
+      W.placePotholes(Sim.potholes(S.nation));
+      Game.morning(S.lastReport || null, true);
+    } else if (mode === 'campaign') Game.campaignStart();
     if (mode === 'boss') Game.bossRushStart();
     if (mode === 'rescue') Game.rescueStart();
     if (mode === 'sandbox') Game.sandboxStart();
@@ -59,7 +90,7 @@
     G.UI.showIntro(S, () => Game.morning(null));
   };
 
-  Game.morning = function (report) {
+  Game.morning = function (report, resumed) {
     const S = G.S;
     W.placePotholes(Sim.potholes(S.nation));
     S.time = 0; S.night = 0; S.recruiterSpeedMul = 1;
@@ -69,8 +100,13 @@
     p.x = LOC.home[0] + 0.4; p.y = LOC.home[1]; p.state = 'idle'; p.tilt = 0; p.down = false; p.stunT = 0;
     Game.camSnap = true;
     S.enemies = []; S.youths = []; S.projectiles = []; S.pickups = []; S.events = []; Game.clearBarricades();
-    // pick memos for today
-    const memos = Game.pickMemos(S, S.day === 1 ? 1 : 2);
+    // pick memos for today (a resumed save keeps the memos it already drew, so reloading can't reroll them)
+    let memos = resumed && S.todayMemos ? S.todayMemos.map((id) => G.MEMOS.find((m) => m.id === id)).filter(Boolean) : null;
+    if (!memos || !memos.length) memos = Game.pickMemos(S, S.day === 1 ? 1 : 2);
+    S.todayMemos = memos.map((m) => m.id);
+    S.lastReport = report || null;
+    Game.saveCampaign(S);
+    if (resumed) G.UI.toast('💾 Welcome back, ' + S.household.name + '. Picking up on Day ' + S.day + ' of ' + Game.CAMPAIGN_DAYS + '.', 'info', 4);
     G.UI.showNewspaper(S, report, () => {
       Game.runMemos(memos, () => { Game.planDay(); G.UI.dayBanner(S); });
     });

@@ -160,13 +160,16 @@
     UI.showHUD(false);
     $('#sandbox').classList.add('hidden');
     document.body.classList.remove('sandbox-on');
+    const sv = G.Game.loadCampaign();
+    const cont = sv ? `<button class="mode continue" data-continue><span>💾</span><b>Continue Siku Kumi</b><small>${esc(sv.avatar.name || 'Juma')} · Day ${sv.day} of ${G.Game.CAMPAIGN_DAYS} · saved ${esc(ago(sv.savedAt))}</small></button>` : '';
     const w = UI.modal(`
       <div class="title">
         <div class="logo">MWANANCHI</div>
         <div class="sub">Brawl for the Republic</div>
         <p class="tag">A blocky isometric brawler-meets-governance-sim set in the (fictional) <b>${G.COUNTRY}</b>. Punch inflation. Rescue youths from fake-job traffickers. Run the hospital, the school and the Ministry — and watch every decision land on your own family's table.</p>
         <div class="modes">
-          <button class="mode" data-mode="campaign"><span>🏙️</span><b>Siku Kumi</b><small>10-day campaign · fight + manage · the full experience</small></button>
+          ${cont}
+          <button class="mode" data-mode="campaign"><span>🏙️</span><b>${sv ? 'New Siku Kumi' : 'Siku Kumi'}</b><small>10-day campaign · fight + manage · the full experience${sv ? ' · replaces your save' : ''}</small></button>
           <button class="mode" data-mode="boss"><span>👑</span><b>Political Showdown</b><small>Boss rush vs. 4 politicians · pick reforms to weaken them</small></button>
           <button class="mode" data-mode="rescue"><span>🛂</span><b>Not For Sale</b><small>Endless waves · stop recruiters · spot fake-job red flags</small></button>
           <button class="mode" data-mode="sandbox"><span>🏛️</span><b>Treasury Tycoon</b><small>Pure policy sandbox · no fighting · see the ripples</small></button>
@@ -179,10 +182,20 @@
         <p class="fine">Satire. All characters and the country are fictional. The serious parts — prices, debt, fake-job trafficking, ghost workers — are real problems across the region.</p>
       </div>`, { size: 'wide', cls: 'title-wrap' });
     on(w, '[data-mode]', (el) => { G.Audio.init(); UI.close(w); UI.showCreator(el.dataset.mode); });
+    on(w, '[data-continue]', () => { G.Audio.init(); UI.close(w); if (!G.Game.resumeCampaign()) { UI.toast('That save could not be loaded. Starting fresh.', 'bad', 4); UI.showTitle(); } });
     on(w, '[data-help]', () => UI.showHelp());
     on(w, '[data-codex]', () => UI.showCodex());
     on(w, '[data-mute]', (el) => { G.Audio.init(); const m = G.Audio.toggleMute(); el.textContent = m ? '🔇 Sound off' : '🔊 Sound on'; });
   };
+
+  function ago(t) {
+    const m = Math.max(0, Math.round((Date.now() - (t || 0)) / 60000));
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60);
+    if (h < 24) return h + ' h ago';
+    return Math.round(h / 24) + ' d ago';
+  }
 
   const HATS = [[null, 'None'], ['cap', 'Cap'], ['afro', 'Afro'], ['headwrap', 'Headwrap'], ['bucket', 'Bucket hat'], ['beanie', 'Beanie']];
   const SLOGANS = ['', 'MWANANCHI', 'HUSTLER', 'AUDIT\nTHEM', '#OPEN\nBOOKS', 'BODA\nLIFE'];
@@ -292,7 +305,8 @@
         <button class="btn" data-mute>${G.Audio.muted ? '🔇 Sound: off' : '🔊 Sound: on'}</button>
         <button class="btn" data-music>${G.Audio.musicOn ? '🎵 Music: on' : '🎵 Music: off'}</button>
         <button class="btn ghost" data-quit>🚪 Quit to title</button>
-      </div>`, { closable: true });
+      </div>
+      ${S && S.mode === 'campaign' ? '<p class="fine">💾 Progress saves every morning. Quitting now resumes from the start of Day ' + S.day + '.</p>' : ''}`, { closable: true });
     on(w, '[data-help]', () => UI.showHelp());
     on(w, '[data-codex]', () => UI.showCodex());
     on(w, '[data-mute]', (el) => { G.Audio.init(); el.textContent = G.Audio.toggleMute() ? '🔇 Sound: off' : '🔊 Sound: on'; });
@@ -415,6 +429,7 @@
   };
 
   UI.showFinal = function (S, reason) {
+    if (S.mode === 'campaign') G.Game.clearCampaign();
     const n = S.nation, h = S.hospital, s = S.school, hh = S.household, st = S.stats;
     const first = S.history[0] || {};
     const totalY = st.saved + st.lost;
