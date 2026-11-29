@@ -135,6 +135,8 @@ kbd { display: inline-block; padding: 1px 6px; border-radius: 6px; background: #
 @media (max-width: 520px) { .mode { grid-template-columns: 22px 1fr; row-gap: 0; padding: 6px 10px; } .mode small { grid-column: 2; text-align: left; font-size: 11px; } .mode b { font-size: 14px; } }
 .links { font-size: 13px; color: var(--muted); }
 .link { border: 0; background: none; color: var(--accent2); font-size: 13px; font-weight: 600; padding: 2px 4px; text-decoration: underline; }
+.mode.continue { background: #e8f8ef; box-shadow: 0 3px 0 #a9dfbf; }
+.mode.continue:hover { background: #d4f5e2; }
 
 /* creator */
 .creator { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
