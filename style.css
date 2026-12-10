@@ -356,3 +356,16 @@ input[type=range] { width: 100%; accent-color: var(--accent2); height: 22px; }
 .dp-pol.on i { color: var(--good); }
 .dp-pol:disabled:not(.on) { opacity: 0.55; }
 @media (max-width: 520px) { .dp-bldgs, .dp-pols { grid-template-columns: 1fr 1fr; } .dp-b { padding: 6px 8px; } .dp-bh { font-size: 12px; } .dp-tier { font-size: 10.5px; } .dp-btns .btn { font-size: 11px; padding: 4px 6px; } .dp-pol { padding: 7px 8px; } .dp-pol small { font-size: 11px; } }
+
+/* ---------------- Day 1 guide ---------------- */
+#coach { position: absolute; left: 50%; transform: translateX(-50%); bottom: 54px; width: min(520px, 62vw); background: #fffdf4; color: var(--ink); border: 3px solid #ffd43b; border-radius: 14px; padding: 9px 14px 10px; box-shadow: 0 5px 0 rgba(0,0,0,0.25); font-size: 14.5px; line-height: 1.35; animation: coachIn 0.35s ease-out; }
+#coach .coach-step { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+#coach .coach-skip { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--muted); font-size: 11.5px; text-decoration: underline; padding: 2px 4px; }
+@keyframes coachIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.coach-in-panel { background: #fff3c4; border: 2px solid #ffd43b; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 14px; line-height: 1.35; }
+.tut-opt { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-weight: 600; font-size: 14px; cursor: pointer; }
+.tut-opt input { width: 18px; height: 18px; accent-color: var(--accent2); }
+@media (max-width: 720px) {
+  #coach { bottom: 12px; width: min(92vw - 330px, 360px); min-width: 46vw; font-size: 12.5px; padding: 7px 10px 8px; }
+  #coach .coach-step { font-size: 10px; }
+}

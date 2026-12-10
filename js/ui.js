@@ -362,8 +362,8 @@
         <div><b>🏛️ Any time</b> walk to a building's doormat and press <kbd>E</kbd> to manage it. Changes take effect overnight.</div>
         <div><b>🔁 Each night</b> the Ripple Report shows how your choices reached your family's table — and how they'll change tomorrow's fights.</div>
       </div>
-      <div class="row right"><button class="btn big" data-go>Start Day 1 ▶</button></div>`, { size: 'wide' });
-    on(w, '[data-go]', () => { UI.close(w); cb(); });
+      <div class="row right"><label class="tut-opt"><input type="checkbox" data-tut ${G.Tutorial && G.Tutorial.seen() ? '' : 'checked'}> Guide me through Day 1</label><button class="btn big" data-go>Start Day 1 ▶</button></div>`, { size: 'wide' });
+    on(w, '[data-go]', () => { const t = w.querySelector('[data-tut]'); S.wantTutorial = !!(t && t.checked); UI.close(w); cb(); });
   };
 
   UI.showNewspaper = function (S, report, cb) {
@@ -417,6 +417,7 @@
     const w = UI.modal(`
       <h2>🌙 Night ${S.day} — The Ripple Report</h2>
       <p class="muted">How today's governance reached ${esc(hh.name)}'s family. Policies change slowly — watch the arrows over several days.</p>
+      ${G.Tutorial ? G.Tutorial.rippleNote(S) : ''}
       <div class="dchips">
         ${deltaChip('Corruption', p.corruption, cur.corruption, false)}
         ${deltaChip('Public trust', p.trust, cur.trust, true)}
@@ -729,14 +730,15 @@
           <tr><td>New borrowing</td><td>+${n.borrow.toFixed(1)} Bn</td></tr>
           <tr><td>Interest on Sh ${fmt(n.debt)} Bn debt</td><td class="neg">−${ds.toFixed(1)} Bn</td></tr>
           <tr><td>Policies${S.hospital.leased ? ' + machine lease' : ''}</td><td class="neg">−${(pc + (S.hospital.leased ? 0.6 : 0)).toFixed(1)} Bn</td></tr>
+          ${Sim.stall(n) > 0 ? `<tr><td>Held back by MPs stalling the vote</td><td class="neg">−${Math.round(Sim.stall(n) * 100)}%</td></tr>` : ''}
           <tr class="tot"><td>Budget to spend</td><td>${avail.toFixed(1)} Bn</td></tr>
           <tr><td>Lost to corruption ("leakage")</td><td class="neg">${Math.round(leak * 100)}% = ${(avail * leak).toFixed(1)} Bn</td></tr>
           <tr><td>Treasury reserve</td><td>${n.treasury.toFixed(1)} Bn</td></tr>
         </table>
         <div class="mini">${bar('Corruption', n.corruption, '#e74c3c')}${bar('Trust', n.trust)}${bar('Roads', n.roadQuality)}${bar('Jobless %', n.unemployment, '#e67e22')}</div>
-        ${Sim.share(n, 'perks') < 0.08 ? '<p class="warn">⚠️ MPs\' perks below 8% — expect hired goons tomorrow!</p>' : ''}`;
+        ${Sim.share(n, 'perks') < 0.08 ? '<p class="warn">⚠️ MPs\' perks below 8% — expect hired goons, and soon a stalled budget vote!</p>' : ''}`;
     };
-    w.querySelectorAll('#m-budget input').forEach((inp) => inp.addEventListener('input', () => { n.budget[inp.dataset.k] = +inp.value; upd(); }));
+    w.querySelectorAll('#m-budget input').forEach((inp) => inp.addEventListener('input', () => { n.budget[inp.dataset.k] = +inp.value; upd(); if (G.Tutorial) G.Tutorial.onBudgetMoved(); }));
     const tax = w.querySelector('#m-tax'); if (tax) tax.addEventListener('input', () => { n.taxRate = +tax.value; upd(); });
     const bor = w.querySelector('#m-borrow'); if (bor) bor.addEventListener('input', () => { n.borrow = +bor.value; upd(); });
     on(w, '[data-pol]', (el) => { const id = el.dataset.pol; n.policies[id] = !n.policies[id]; el.classList.toggle('on', !!n.policies[id]); if (n.policies[id]) G.Game.unlock(id === 'agencyCrackdown' ? 'trafficking' : id === 'lenderRules' ? 'loanapps' : id === 'fuelSubsidy' ? 'inflation' : 'oversight'); upd(); });
@@ -923,7 +925,9 @@
       home: [UI.homeHTML, UI.bindHome], market: [UI.marketHTML, UI.bindMarket], agency: [UI.agencyHTML, UI.bindAgency],
     };
     const [h, b] = map[id];
-    const w = UI.modal(h(S, true) + '<div class="row right"><button class="btn" data-close>Done</button></div>', { size: 'wide', closable: true });
+    if (G.Tutorial) G.Tutorial.onPanel(id);
+    const note = G.Tutorial ? G.Tutorial.panelNote(S, id) : '';
+    const w = UI.modal(note + h(S, true) + '<div class="row right"><button class="btn" data-close>Done</button></div>', { size: 'wide', closable: true });
     b(w, S, true);
   };
 
