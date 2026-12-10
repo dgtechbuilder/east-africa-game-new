@@ -68,3 +68,17 @@ js/main.js      boot + main loop
 ```
 
 All characters and the country are fictional. Art is drawn procedurally in code; audio is synthesised at runtime.
+
+## Crash reports
+
+The game can send its errors to [Sentry](https://sentry.io), so a crash on a player's device reaches the team with the browser, the connection and where in the code it happened. It is off until `js/sentry-config.js` has the Sentry project's DSN (*Project settings → Client Keys*; it is a public key and safe to commit):
+
+```js
+window.SENTRY_SETTINGS = { dsn: 'https://…@o….ingest.sentry.io/…', release: 'mwananchi@1' };
+```
+
+- `js/crash-reports.js` is tiny and runs before the game. The Sentry SDK (`js/vendor/sentry.min.js`, 35 KB gzipped) downloads after the game has loaded, so the start is never slower.
+- Reports carry no name, cookies, query string or console messages. In the Sentry project's *Security & Privacy* settings, turn on **Data Scrubber** and **Prevent Storing of IP Addresses**.
+- Reports made offline wait on the device (up to 30) and go when the signal returns; at most 25 go per visit. Errors the game logs with `console.error` are reported too.
+- Nothing is sent from automated browsers or with `?nosentry` in the address.
+- `js/vendor/sentry.min.js` is built from `tools/sentry-sdk.mjs`: `npm i --no-save @sentry/browser@11.26.0 esbuild@0.24.2 && npx esbuild tools/sentry-sdk.mjs --bundle --minify --format=iife --target=es2017 --legal-comments=none --outfile=js/vendor/sentry.min.js`.
