@@ -6,13 +6,13 @@
 
   const BUDGET_KEYS = ['health', 'education', 'roads', 'jobs', 'security', 'oversight', 'perks'];
   const BUDGET_INFO = {
-    health: { name: 'Health', icon: '🏥', ideal: 4.0, tip: 'Funds the hospital: staff, medicine, equipment.' },
-    education: { name: 'Education', icon: '📚', ideal: 4.5, tip: 'Funds the school: teachers, books, meals.' },
-    roads: { name: 'Roads & Works', icon: '🛣️', ideal: 2.5, tip: 'Fewer potholes → faster you, cheaper transport.' },
-    jobs: { name: 'Youth Jobs', icon: '🧰', ideal: 2.0, tip: 'Lower youth unemployment → fewer recruiters.' },
-    security: { name: 'Anti-Trafficking', icon: '🛂', ideal: 1.2, tip: 'Vetting agencies & patrols → recruiters weaker.' },
-    oversight: { name: 'Oversight & Audit', icon: '🔍', ideal: 1.0, tip: 'Cuts corruption, leakage & boss Impunity.' },
-    perks: { name: 'MPs\' Perks', icon: '🚙', ideal: 0, tip: 'Keeps MPs calm. Does nothing for you.' },
+    health: { name: 'Health', icon: '🏥', ideal: 3.2, tip: 'Funds the hospital: staff, medicine, equipment.' },
+    education: { name: 'Education', icon: '📚', ideal: 3.6, tip: 'Funds the school: teachers, books, meals.' },
+    roads: { name: 'Roads & Works', icon: '🛣️', ideal: 2.0, tip: 'Fewer potholes → faster you, cheaper transport.' },
+    jobs: { name: 'Youth Jobs', icon: '🧰', ideal: 1.6, tip: 'Lower youth unemployment → fewer recruiters.' },
+    security: { name: 'Anti-Trafficking', icon: '🛂', ideal: 1.0, tip: 'Vetting agencies & patrols → recruiters weaker.' },
+    oversight: { name: 'Oversight & Audit', icon: '🔍', ideal: 0.8, tip: 'Cuts corruption, leakage & boss Impunity.' },
+    perks: { name: 'MPs\' Perks', icon: '🚙', ideal: 0, tip: 'Keeps MPs calm. Does nothing for you. Below 8%, angry MPs start stalling the budget.' },
   };
   G.BUDGET_KEYS = BUDGET_KEYS;
   G.BUDGET_INFO = BUDGET_INFO;
@@ -42,7 +42,9 @@
   Sim.policyCost = (n) => G.POLICIES.reduce((a, p) => a + (n.policies[p.id] ? p.cost : 0), 0);
   Sim.revenue = (n) => n.economy * n.taxRate / 100 * 0.8;
   Sim.debtService = (n) => n.debt * 0.012;
-  Sim.available = (n, h) => Math.max(0, Sim.revenue(n) + n.borrow - Sim.debtService(n) - Sim.policyCost(n) - (h && h.leased ? 0.6 : 0));
+  // Angry MPs (perks starved, audits) boycott budget votes: part of each day's money never gets released.
+  Sim.stall = (n) => (n.mpAnger >= 2 ? C((n.mpAnger - 1) * 0.08, 0, 0.3) : 0);
+  Sim.available = (n, h) => Math.max(0, (Sim.revenue(n) + n.borrow - Sim.debtService(n) - Sim.policyCost(n) - (h && h.leased ? 0.6 : 0)) * (1 - Sim.stall(n)));
   Sim.effective = (n, h, k) => Sim.available(n, h) * Sim.share(n, k) * (1 - Sim.leak(n));
   Sim.impunity = (n) => C(n.corruption * 0.82 - (n.policies.openContracting ? 8 : 0) - (n.policies.lifestyleAudit ? 6 : 0) - (n.policies.whistleblower ? 4 : 0), 0, 75) / 100;
   Sim.potholes = (n) => Math.round(C((100 - n.roadQuality) / 4.5, 0, 22));
@@ -109,6 +111,7 @@
     const leak = Sim.leak(n);
     const revenue = Sim.revenue(n), debtSvc = Sim.debtService(n), pcost = Sim.policyCost(n);
     const avail = Sim.available(n, h);
+    if (Sim.stall(n) > 0) msgs.push({ icon: '🏛️', text: 'Angry MPs stalled the budget vote: ' + Math.round(Sim.stall(n) * 100) + '% of today\'s money was never released.' });
     n.debt += n.borrow;
     if (n.treasury < 0) { n.debt += -n.treasury * 1.1; msgs.push({ icon: '🚨', text: 'Treasury went negative — an emergency loan was taken (with extra interest).' }); n.treasury = 0; }
     const eff = {};
@@ -149,7 +152,7 @@
     const heatT = n.unemployment * 1.3 + 12 - 28 * Math.min(1.5, eff.security / BUDGET_INFO.security.ideal) - n.awareness * 0.35 - (n.policies.agencyCrackdown ? 22 : 0);
     n.recruiterHeat = sm(n.recruiterHeat, C(heatT, 0, 100), 0.3);
     n.awareness = Math.max(0, n.awareness * 0.97);
-    const trustT = 20 + 0.25 * h.quality + 0.2 * s.quality + 0.1 * n.roadQuality - 0.3 * (n.corruption - 40) - (n.costIndex - 1) * 60 - perkShare * 40
+    const trustT = 24 + 0.25 * h.quality + 0.2 * s.quality + 0.1 * n.roadQuality - 0.3 * (n.corruption - 40) - (n.costIndex - 1) * 60 - perkShare * 40
       + (n.policies.openContracting ? 4 : 0) + (n.policies.lifestyleAudit ? 3 : 0);
     n.trust = sm(n.trust, C(trustT, 0, 100), 0.3);
     // MP mood: starving perks or audits makes them send goons

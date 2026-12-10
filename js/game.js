@@ -109,7 +109,10 @@
     Game.saveCampaign(S);
     if (resumed) G.UI.toast('💾 Welcome back, ' + S.household.name + '. Picking up on Day ' + S.day + ' of ' + Game.CAMPAIGN_DAYS + '.', 'info', 4);
     G.UI.showNewspaper(S, report, () => {
-      Game.runMemos(memos, () => { Game.planDay(); G.UI.dayBanner(S); });
+      Game.runMemos(memos, () => {
+        Game.planDay(); G.UI.dayBanner(S);
+        if (S.day === 1 && !resumed && S.wantTutorial && G.Tutorial) G.Tutorial.start(S);
+      });
     });
   };
 
@@ -303,6 +306,7 @@
     const S = G.S;
     if (S.ending) return;
     S.ending = true;
+    if (S.tut && G.Tutorial) G.Tutorial.finish(S, false);
     const notes = [];
     for (const ev of S.events) {
       if (ev.state === 'done') continue;
@@ -1104,7 +1108,9 @@
     if (FX.hitstop > 0) { FX.hitstop -= dt; FX.update(dt * 0.2); return; }
     const p = S.player;
     if (!S.passive) {
-      S.time += dt;
+      // the Day 1 guide holds the clock until the player reaches the first fight
+      if (!(G.Tutorial && G.Tutorial.holdClock(S))) S.time += dt;
+      if (G.Tutorial) G.Tutorial.update(S);
       if (S.mode === 'campaign') {
         S.night = G.clamp((S.time / S.dayLen - 0.72) / 0.22, 0, 1);
         if (S.time >= S.dayLen) Game.endDay();
@@ -1258,6 +1264,8 @@
     }
     // night lighting
     if (night > 0.01) drawNight(ctx, w, h, night, S);
+    // Day 1 guide arrow
+    if (G.Tutorial && !S.passive) G.Tutorial.draw(ctx, S);
     // off-screen event arrows
     const marks = S.passive ? [] : S.events.filter((ev) => ev.state === 'active');
     if (S.def && !S.passive) for (const b of S.def.bldgs) if (b.fire > 0 && !b.ruined) marks.push({ x: b.x + b.w / 2, y: b.y + b.h + 0.5, icon: '🔥', type: 'fire' });
