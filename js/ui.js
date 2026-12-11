@@ -195,7 +195,7 @@
           <button class="mode" data-mode="sandbox"><span>🏛️</span><b>Treasury Tycoon</b><small>Policy sandbox, no fighting</small></button>
         </div>
         <div class="links">
-          <button class="link" data-help>How to play</button> · <button class="link" data-codex>Civic Notebook (${G.Game.codex.size}/${Object.keys(G.CODEX).length})</button>
+          <button class="link" data-help>How to play</button><span class="install-link hidden"> · <button class="link" data-install>📲 Install (plays offline)</button></span> · <button class="link" data-codex>Civic Notebook (${G.Game.codex.size}/${Object.keys(G.CODEX).length})</button>
         </div>
         <p class="fine">Satire. All characters and the country are fictional; the problems are real. Press M to mute.</p>
       </div>`, { size: 'wide', cls: 'title-wrap' });
@@ -203,6 +203,12 @@
     on(w, '[data-continue]', () => { G.Audio.init(); UI.close(w); if (!G.Game.resumeCampaign()) { UI.toast('That save could not be loaded. Starting fresh.', 'bad', 4); UI.showTitle(); } });
     on(w, '[data-help]', () => UI.showHelp());
     on(w, '[data-codex]', () => UI.showCodex());
+    on(w, '[data-install]', () => { if (G.pwa) G.pwa.install(); });
+    UI.refreshInstall();
+  };
+  UI.refreshInstall = function () {
+    const show = !!(G.pwa && G.pwa.canInstall());
+    document.querySelectorAll('.install-link').forEach((el) => el.classList.toggle('hidden', !show));
   };
 
   function ago(t) {
