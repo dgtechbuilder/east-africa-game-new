@@ -1,0 +1,11 @@
+{
+  "name": "mwananchi-brawl-for-the-republic",
+  "private": true,
+  "description": "Tests for the game. The game itself has no build step: open index.html.",
+  "scripts": {
+    "test": "node tests/balance.test.js && node tests/playtest.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}
