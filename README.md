@@ -66,9 +66,22 @@ js/game.js      modes, daily missions, boss AI, interactions, world rendering
 js/ui.js        menus, building panels, memos, ripple report, quizzes, notebook, sandbox dashboard
 js/tutorial.js  guided Day 1: coach card, world arrow, step checks
 js/main.js      boot + main loop
+tests/          automated balance check and headless playtest (npm test)
 ```
 
 All characters and the country are fictional. Art is drawn procedurally in code; audio is synthesised at runtime.
+
+## Tests
+
+The game needs no build, but it has automated tests that run on every pull request and every push to `main` (GitHub Actions, `.github/workflows/test.yml`). To run them yourself (Node 20 or newer):
+
+```sh
+npm install
+npm test
+```
+
+* `tests/balance.test.js` plays the governance sim for 10 days, 40 times per strategy, and checks that doing nothing ends around a D without collapsing, careful budgeting reaches a C and careful budgeting plus reforms reaches a B. If you retune `js/sim.js`, run it first.
+* `tests/playtest.test.js` loads the game in a headless page (jsdom, with a canvas that draws nothing) and plays the guided Day 1 step by step, the Skip button, and 20 seconds of every mode, failing on any console error. It checks game logic and wiring, not how things look.
 
 ## Crash reports
 
