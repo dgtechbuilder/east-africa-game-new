@@ -19,6 +19,15 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 Works with keyboard or touch (on-screen joystick + buttons on phones/tablets).
 
+### Install on a phone and play offline
+
+When the game is served over https (for example GitHub Pages), phones can install it to the home screen and play with no signal:
+
+* **Android (Chrome):** tap **📲 Install (plays offline)** on the title screen, or Chrome's menu › *Install app*.
+* **iPhone/iPad (Safari):** Share › *Add to Home Screen* (the title screen link explains this).
+
+It opens full screen in landscape. `sw.js` saves every game file the first time the game loads. When online, players always get the newest version; with a weak or no signal, the saved copy loads instead. Saves and settings stay on the device as before. If you add a new file the page loads, add it to `APP_FILES` in `sw.js` (the tests fail until you do). Opening `index.html` straight from disk still works, just without install or offline mode.
+
 ## Game modes
 
 | Mode | What it is |
@@ -66,6 +75,9 @@ js/game.js      modes, daily missions, boss AI, interactions, world rendering
 js/ui.js        menus, building panels, memos, ripple report, quizzes, notebook, sandbox dashboard
 js/tutorial.js  guided Day 1: coach card, world arrow, step checks
 js/main.js      boot + main loop
+js/pwa.js       install to home screen prompt + service worker registration
+sw.js           service worker: saves the game for offline play
+manifest.webmanifest, icons/   app name, colours and home-screen icons
 tests/          automated balance check and headless playtest (npm test)
 ```
 
@@ -81,6 +93,7 @@ npm test
 ```
 
 * `tests/balance.test.js` plays the governance sim for 10 days, 40 times per strategy, and checks that doing nothing ends around a D without collapsing, careful budgeting reaches a C and careful budgeting plus reforms reaches a B. If you retune `js/sim.js`, run it first.
+* `tests/pwa.test.js` checks the manifest and icons, that `sw.js` saves every file the page loads, and runs the service worker against fake caches to prove the game loads offline.
 * `tests/playtest.test.js` loads the game in a headless page (jsdom, with a canvas that draws nothing) and plays the guided Day 1 step by step, the Skip button, and 20 seconds of every mode, failing on any console error. It checks game logic and wiring, not how things look.
 
 ## Crash reports

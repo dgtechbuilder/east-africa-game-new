@@ -43,6 +43,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const click = (sel, root) => { const el = (root || w.document).querySelector(sel); if (!el) throw new Error('missing ' + sel); el.click(); };
   const modal = () => G.UI.stack[G.UI.stack.length - 1];
 
+  // ---------- title screen: install link ----------
+  check(!!G.pwa, 'install and offline helper loaded');
+  const inst = w.document.querySelector('.install-link');
+  check(inst && inst.classList.contains('hidden'), 'install link stays hidden when the browser offers no install');
+  const fakePrompt = new w.Event('beforeinstallprompt'); let prompted = false;
+  fakePrompt.prompt = () => { prompted = true; }; fakePrompt.userChoice = Promise.resolve({ outcome: 'accepted' });
+  w.dispatchEvent(fakePrompt);
+  check(!inst.classList.contains('hidden'), 'install link appears once the browser offers install');
+  w.document.querySelector('[data-install]').click();
+  check(prompted, 'tapping Install opens the browser install prompt');
+
   // ---------- campaign with the guide ----------
   w.localStorage.clear();
   G.UI.closeAll(); G.Game.newSession('campaign', G.UI.avatar);
