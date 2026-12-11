@@ -15,6 +15,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; font-family: var(--font); color: var(--ink); -webkit-user-select: none; user-select: none; touch-action: none; }
 canvas#game { display: block; position: fixed; inset: 0; }
+/* soft darkening at the screen edges pulls the eye to the middle and adds depth; done in CSS so the canvas doesn't pay for it every frame */
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(12,18,40,0) 55%, rgba(12,18,40,0.3) 100%); }
 .hidden { display: none !important; }
 button { font-family: inherit; cursor: pointer; }
 kbd { display: inline-block; padding: 1px 6px; border-radius: 6px; background: #2d3436; color: #fff; font-size: 0.82em; font-family: inherit; border-bottom: 2px solid #000; }
