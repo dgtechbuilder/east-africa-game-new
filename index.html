@@ -23,9 +23,9 @@
 
   <div id="hud" class="hidden">
     <div class="hud-tl">
-      <div class="pill" id="h-day">Day 1</div>
+      <div class="pill" id="h-day" data-l>Day 1</div>
       <div class="bar"><span>HP</span><div class="track"><div class="fill hp" id="h-hp"></div></div><b id="h-hpt"></b></div>
-      <div class="bar"><span>HOPE</span><div class="track"><div class="fill hope" id="h-hope"></div></div><b class="sp">L</b></div>
+      <div class="bar"><span data-l>HOPE</span><div class="track"><div class="fill hope" id="h-hope"></div></div><b class="sp">L</b></div>
       <div class="pill money" id="h-wallet"></div>
       <div id="h-obj" class="objectives"></div>
     </div>
@@ -39,9 +39,9 @@
       <div class="bb-imp"><div class="bb-impfill" id="hb-imp"></div><span id="hb-impt"></span></div>
       <div class="bb-ch hidden" id="hb-ch"></div>
     </div>
-    <div class="hud-bl">J punch · K kick · L special · Space dodge · E interact · Esc menu</div>
+    <div class="hud-bl" data-l>J punch · K kick · L special · Space dodge · E interact · Esc menu</div>
     <div class="hud-br">
-      <button id="btn-menu" title="Menu (Esc)">☰</button>
+      <button id="btn-menu" title="Menu (Esc)" data-lt>☰</button>
     </div>
   </div>
 
@@ -65,6 +65,14 @@
   <!-- crash reports (Sentry): off until js/sentry-config.js has a DSN; README › Crash reports -->
   <script src="js/sentry-config.js"></script>
   <script src="js/crash-reports.js"></script>
+  <!-- language: English or Kiswahili (js/i18n.js, translations in js/lang/) -->
+  <script src="js/i18n.js"></script>
+  <script src="js/lang/sw-data.js"></script>
+  <script src="js/lang/sw-memos.js"></script>
+  <script src="js/lang/sw-sim.js"></script>
+  <script src="js/lang/sw-world.js"></script>
+  <script src="js/lang/sw-game.js"></script>
+  <script src="js/lang/sw-ui.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/data.js"></script>
   <script src="js/sim.js"></script>

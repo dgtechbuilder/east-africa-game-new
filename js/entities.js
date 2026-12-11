@@ -332,7 +332,7 @@
     }
     if (wantSpecial) {
       if (p.hope >= 100) { p.hope = 0; startAtk(p, 'special', dir); return; }
-      FX.text(p.x, p.y, 2.4, 'Need full HOPE!', '#f39c12', 13);
+      FX.text(p.x, p.y, 2.4, G.L('Need full HOPE!'), '#f39c12', 13);
     }
     if (wantKick) { startAtk(p, 'kick', dir); return; }
     if (wantAtk) { startAtk(p, 'jab1', dir); return; }
@@ -344,7 +344,7 @@
       spd *= 0.45;
       if (p.potholeT <= 0) {
         p.potholeT = 2.5;
-        FX.text(p.x, p.y, 2.2, G.pick(['POTHOLE!', 'Splash! 🕳️', 'Thanks, Roads Budget 🙃', 'Ouch, my boda!']), '#85c1e9', 14);
+        FX.text(p.x, p.y, 2.2, G.pick([G.L('POTHOLE!'), G.L('Splash! 🕳️'), G.L('Thanks, Roads Budget 🙃'), G.L('Ouch, my boda!')]), '#85c1e9', 14);
         FX.burst(p.x, p.y, 0.05, 6, ['#5d8aa8', '#85c1e9'], 2);
         if (G.Game && G.Game.unlock) G.Game.unlock('infrastructure');
       }
@@ -400,7 +400,7 @@
     e.hp -= d; e.flash = 0.12; e.aggro = true;
     const top = 2.0 * (e.look.scale || 1);
     FX.text(e.x + G.rand(-0.2, 0.2), e.y, top, '-' + d, blocked ? '#bdc3c7' : a.heavy ? '#f39c12' : '#fff', a.heavy ? 22 : 17);
-    if (blocked && Math.random() < 0.35) FX.text(e.x, e.y, top + 0.6, 'IMPUNITY ARMOUR', '#95a5a6', 12);
+    if (blocked && Math.random() < 0.35) FX.text(e.x, e.y, top + 0.6, G.L('IMPUNITY ARMOUR'), '#95a5a6', 12);
     if (Math.random() < (a.heavy ? 0.7 : 0.22)) FX.text(e.x, e.y + 0.3, top + 0.35, G.pick(G.HIT_WORDS), G.pick(['#f1c40f', '#e74c3c', '#3498db', '#2ecc71']), 20);
     FX.burst(e.x, e.y, 1.1 * (e.look.scale || 1), a.heavy ? 10 : 5, ['#fff', '#f9e79f', '#f5b041'], a.heavy ? 4 : 3);
     G.sfx(a.heavy ? 'heavy' : 'hit');
@@ -429,7 +429,7 @@
     if (e.def && e.def.evidence && Math.random() < e.def.evidence * (S.evidenceMul || 1)) G.spawnPickup(S, 'evidence', e.x, e.y);
     if (!e.boss && Math.random() < 0.12) G.spawnPickup(S, G.pick(['food', 'chai', 'book']), e.x + 0.3, e.y + 0.3);
     if (e.def && e.def.codex) G.Game.unlock(e.def.codex);
-    if (!e.boss && Math.random() < 0.5) FX.text(e.x, e.y, top + 0.4, G.pick(['Nimeumia!', 'Aki si poa!', 'I\'ll be back... next election', 'Sawa sawa!', 'Mama!']), '#ecf0f1', 12);
+    if (!e.boss && Math.random() < 0.5) FX.text(e.x, e.y, top + 0.4, G.pick(['Nimeumia!', 'Aki si poa!', G.L('I\'ll be back... next election'), 'Sawa sawa!', 'Mama!']), '#ecf0f1', 12);
     if (e.boss) G.Game.onBossDefeated(e);
   };
 
@@ -446,10 +446,10 @@
     if (src) { const ang = Math.atan2(p.y - src.y, p.x - src.x); p.vx = Math.cos(ang) * (o.kb || 3); p.vy = Math.sin(ang) * (o.kb || 3); }
     if (o.steal) {
       const hh = S.household; const amt = Math.min(hh.wallet, o.steal);
-      if (amt > 0) { hh.wallet -= amt; FX.text(p.x, p.y + 0.4, 2.7, '-Sh ' + amt + ' (inflation!)', '#f5b041', 14); }
+      if (amt > 0) { hh.wallet -= amt; FX.text(p.x, p.y + 0.4, 2.7, G.L('-Sh {amt} (inflation!)', { amt }), '#f5b041', 14); }
     }
-    if (o.slow) { p.slowT = o.slow; FX.text(p.x, p.y, 2.6, 'Disappointed... (slowed)', '#aab7b8', 12); }
-    if (o.stun) { p.stunT = o.stun; p.state = 'idle'; FX.text(p.x, p.y, 2.6, 'Awaiting report...', '#aab7b8', 13); }
+    if (o.slow) { p.slowT = o.slow; FX.text(p.x, p.y, 2.6, G.L('Disappointed... (slowed)'), '#aab7b8', 12); }
+    if (o.stun) { p.stunT = o.stun; p.state = 'idle'; FX.text(p.x, p.y, 2.6, G.L('Awaiting report...'), '#aab7b8', 13); }
     if (p.hp <= 0) { p.hp = 0; p.state = 'ko'; p.st = 0; G.Game.onPlayerKO(); return true; }
     if (o.down) { p.state = 'down'; p.st = 0.7; p.atk = null; }
     else if (!o.stun && p.state !== 'atk') { p.state = 'hurt'; p.st = 0.2; }
@@ -462,10 +462,10 @@
   G.makeEnemy = function (type, x, y, extra) {
     const d = G.ENEMY[type];
     const look = Object.assign({}, G.LOOKS[d.look]);
-    if (type === 'goon') { look.shirt = G.pick(['#f1c40f', '#e67e22', '#27ae60', '#e74c3c']); look.hatColor = look.shirt; look.skin = G.pick(G.SKINS); look.shirtText = G.pick(['VOTE\n4 ME', 'TUMBO\n2027', 'HUSTLE\n4 CASH', 'PAID\nCROWD']); }
+    if (type === 'goon') { look.shirt = G.pick(['#f1c40f', '#e67e22', '#27ae60', '#e74c3c']); look.hatColor = look.shirt; look.skin = G.pick(G.SKINS); look.shirtText = G.pick([G.L('VOTE\n4 ME'), 'TUMBO\n2027', G.L('HUSTLE\n4 CASH'), G.L('PAID\nCROWD')]); }
     if (type === 'recruiter' || type === 'commission') look.skin = G.pick(G.SKINS);
-    if (type === 'arsonist') { look.skin = G.pick(G.SKINS); look.shirt = '#2d3436'; look.hat = 'beanie'; look.hatColor = '#111'; look.shirtText = G.pick(['CHAOS\nINC', 'PAID\nCROWD', 'BURN\n4 CASH']); }
-    if (type === 'vandal') { look.skin = G.pick(G.SKINS); look.shirt = '#7f8c8d'; look.hat = 'bucket'; look.hatColor = '#c0392b'; look.shirtText = G.pick(['RUNGU\nCREW', 'SMASH\n2027']); look.scale = 1.15; }
+    if (type === 'arsonist') { look.skin = G.pick(G.SKINS); look.shirt = '#2d3436'; look.hat = 'beanie'; look.hatColor = '#111'; look.shirtText = G.pick([G.L('CHAOS\nINC'), G.L('PAID\nCROWD'), G.L('BURN\n4 CASH')]); }
+    if (type === 'vandal') { look.skin = G.pick(G.SKINS); look.shirt = '#7f8c8d'; look.hat = 'bucket'; look.hatColor = '#c0392b'; look.shirtText = G.pick([G.L('RUNGU\nCREW'), G.L('SMASH\n2027')]); look.scale = 1.15; }
     return Object.assign({
       kind: 'enemy', type, def: d, look, x, y, z: 0, vx: 0, vy: 0, yaw: Math.random() * 6, r: 0.32 * (look.scale || 1),
       hp: d.hp, maxHp: d.hp, state: 'idle', st: 0, cd: Math.random(), flash: 0, aggro: false, heavy: !!d.heavy,
@@ -596,14 +596,14 @@
     best.claimedBy = e;
     const dx = best.x - e.x, dy = best.y - e.y, l = Math.hypot(dx, dy);
     if (l < 0.75 && best.preAware) {
-      G.say(e, 'Hey! Wait! Good salary!', 1.5);
+      G.say(e, G.L('Hey! Wait! Good salary!'), 1.5);
       G.freeYouth(best, S, 'aware');
       return true;
     }
     if (l < 0.75) {
       best.state = 'lured'; best.by = e; e.carrying = best; best.claimed = true;
-      G.say(e, G.pick(['Sign here! Europe awaits!', 'Passport? I\'ll keep it safe.', 'Hurry, flight is today!']), 2.4);
-      G.say(best, G.pick(['Europe?! Twende!', 'A real job? Finally!', 'They said $3,000!']), 2.4);
+      G.say(e, G.pick([G.L('Sign here! Europe awaits!'), G.L('Passport? I\'ll keep it safe.'), G.L('Hurry, flight is today!')]), 2.4);
+      G.say(best, G.pick([G.L('Europe?! Twende!'), G.L('A real job? Finally!'), G.L('They said $3,000!')]), 2.4);
       G.sfx('alert');
       return true;
     }
@@ -627,7 +627,7 @@
     };
     switch (y.state) {
       case 'walk': if (go(y.dest[0], y.dest[1], 1.8)) { y.state = 'wait'; y.st = 0; } break;
-      case 'wait': y.st += dt; walkPose(y, dt, false); y.yaw += Math.sin(y.st + y.seed) * dt; if (Math.random() < dt * 0.15) G.say(y, G.pick(['Any jobs around here?', 'Si nitafute kazi...', 'Rent is due Friday...', 'I need a hustle']), 2); break;
+      case 'wait': y.st += dt; walkPose(y, dt, false); y.yaw += Math.sin(y.st + y.seed) * dt; if (Math.random() < dt * 0.15) G.say(y, G.pick([G.L('Any jobs around here?'), 'Si nitafute kazi...', G.L('Rent is due Friday...'), G.L('I need a hustle')]), 2); break;
       case 'lured': {
         const r = y.by;
         if (!r || r.dead) { G.freeYouth(y, S, 'rescued'); break; }
@@ -649,11 +649,11 @@
     S.stats.saved++;
     S.player.hope = Math.min(100, S.player.hope + 18);
     if (how === 'aware') {
-      G.say(y, G.pick(['Upfront fees? No contract? RED FLAGS. Bye!', 'I\'ll check the licensed agency list first.', 'Keep my passport? Hapana!']), 3);
-      FX.text(y.x, y.y, 2.4, 'WARNED ✔', '#2ecc71', 16);
+      G.say(y, G.pick([G.L('Upfront fees? No contract? RED FLAGS. Bye!'), G.L('I\'ll check the licensed agency list first.'), G.L('Keep my passport? Hapana!')]), 3);
+      FX.text(y.x, y.y, 2.4, G.L('WARNED ✔'), '#2ecc71', 16);
     } else {
-      G.say(y, G.pick(['Asante sana! That was close!', 'They wanted my passport?!', 'I almost got on that van...']), 3);
-      FX.text(y.x, y.y, 2.4, 'RESCUED ✔', '#2ecc71', 16);
+      G.say(y, G.pick([G.L('Asante sana! That was close!'), G.L('They wanted my passport?!'), G.L('I almost got on that van...')]), 3);
+      FX.text(y.x, y.y, 2.4, G.L('RESCUED ✔'), '#2ecc71', 16);
     }
     G.sfx('good');
     if (S.onYouthSaved) S.onYouthSaved(y, how);
@@ -662,8 +662,8 @@
     y.state = 'lost'; y.gone = true;
     S.stats.lost++;
     G.sfx('honk'); G.sfx('bad');
-    FX.text(G.World.LOC.van[0], G.World.LOC.van[1], 2.5, y.name + ' boarded the van ✈', '#e74c3c', 15, { life: 2, max: 2 });
-    G.UI.toast('😔 ' + y.name + ' boarded the "Overseas Jobs Express". Promised: a guard job in Europe. Reality: a one-way trip to a war front.', 'bad', 6);
+    FX.text(G.World.LOC.van[0], G.World.LOC.van[1], 2.5, G.L('{name} boarded the van ✈', { name: y.name }), '#e74c3c', 15, { life: 2, max: 2 });
+    G.UI.toast(G.L('😔 {name} boarded the "Overseas Jobs Express". Promised: a guard job in Europe. Reality: a one-way trip to a war front.', { name: y.name }), 'bad', 6);
     G.Game.unlock('trafficking');
     if (S.onYouthLost) S.onYouthLost(y);
   };
@@ -675,8 +675,8 @@
     const spd = (o && o.spd) || ({ sms: 6, bubble: 5.2, invoice: 6.5, mic: 6, cash: 5 }[kind] || 6);
     const pr = Object.assign({ x: from.x + Math.cos(ang) * 0.5, y: from.y + Math.sin(ang) * 0.5, z: 1.2 * Math.min(1.3, from.look.scale || 1), vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
       life: 2.6, kind, dmg: { sms: 6, bubble: 5, invoice: 8, mic: 7, cash: 0 }[kind] || 6, team: 'enemy', r: 0.38, from, spin: 0 }, o || {});
-    if (kind === 'sms') pr.text = G.pick(['PAY NOW', 'OVERDUE', '300% APR', 'FINAL WARNING']);
-    if (kind === 'invoice') pr.text = G.pick(['x3', 'x10', '+VAT', 'Sh 9M PEN']);
+    if (kind === 'sms') pr.text = G.pick([G.L('PAY NOW'), G.L('OVERDUE'), G.L('300% APR'), G.L('FINAL WARNING')]);
+    if (kind === 'invoice') pr.text = G.pick(['x3', 'x10', '+VAT', G.L('Sh 9M PEN')]);
     S.projectiles.push(pr);
     return pr;
   };
@@ -687,7 +687,7 @@
       if (pr.split && pr.life < pr.split) { // invoice splits
         const a = Math.atan2(pr.vy, pr.vx);
         [-0.45, 0.45].forEach((da) => G.shoot(S, { x: pr.x - Math.cos(a + da) * 0.5, y: pr.y - Math.sin(a + da) * 0.5, look: { scale: 1 } }, a + da, 'invoice'));
-        pr.split = 0; FX.text(pr.x, pr.y, 1.6, 'INFLATED!', '#f39c12', 14);
+        pr.split = 0; FX.text(pr.x, pr.y, 1.6, G.L('INFLATED!'), '#f39c12', 14);
       }
       if (pr.kind === 'cash' && pr.life < pr.land) { pr.life = 0; if (pr.onLand) pr.onLand(pr); continue; }
       if (G.World.isSolid(pr.x, pr.y) && pr.kind !== 'cash') { pr.life = 0; continue; }
@@ -749,14 +749,14 @@
     const p = S.player, hh = S.household;
     switch (k.kind) {
       case 'coin': hh.wallet += k.val; hh.dayEarnings += k.val; FX.text(p.x, p.y, 2.2, '+Sh ' + k.val, '#f1c40f', 14); G.sfx('coin'); break;
-      case 'food': p.hp = Math.min(p.maxHp, p.hp + 25); FX.text(p.x, p.y, 2.2, '+25 HP Ugali!', '#2ecc71', 15); G.sfx('heal'); break;
-      case 'chai': p.speedBuff = 8; FX.text(p.x, p.y, 2.2, 'Chai rush! Speed ↑', '#e67e22', 15); G.sfx('heal'); break;
-      case 'book': p.hope = Math.min(100, p.hope + 25); FX.text(p.x, p.y, 2.2, 'Knowledge! +HOPE', '#5dade2', 15); G.sfx('heal'); break;
+      case 'food': p.hp = Math.min(p.maxHp, p.hp + 25); FX.text(p.x, p.y, 2.2, G.L('+25 HP Ugali!'), '#2ecc71', 15); G.sfx('heal'); break;
+      case 'chai': p.speedBuff = 8; FX.text(p.x, p.y, 2.2, G.L('Chai rush! Speed ↑'), '#e67e22', 15); G.sfx('heal'); break;
+      case 'book': p.hope = Math.min(100, p.hope + 25); FX.text(p.x, p.y, 2.2, G.L('Knowledge! +HOPE'), '#5dade2', 15); G.sfx('heal'); break;
       case 'evidence': {
         G.sfx('paper');
         const boss = S.enemies.find((e) => e.boss && !e.dead);
-        if (boss) { boss.impunity = Math.max(0, boss.impunity - 0.08); FX.text(p.x, p.y, 2.4, 'EVIDENCE! Impunity −8%', '#f5b041', 16); }
-        else { p.hope = Math.min(100, p.hope + 15); FX.text(p.x, p.y, 2.4, 'Evidence filed! +HOPE', '#f5b041', 15); S.stats.evidence = (S.stats.evidence || 0) + 1; }
+        if (boss) { boss.impunity = Math.max(0, boss.impunity - 0.08); FX.text(p.x, p.y, 2.4, G.L('EVIDENCE! Impunity −8%'), '#f5b041', 16); }
+        else { p.hope = Math.min(100, p.hope + 15); FX.text(p.x, p.y, 2.4, G.L('Evidence filed! +HOPE'), '#f5b041', 15); S.stats.evidence = (S.stats.evidence || 0) + 1; }
         G.Game.unlock('oversight');
         break;
       }

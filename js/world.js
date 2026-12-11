@@ -11,18 +11,18 @@
 
   // id, name, rect, height, colours, door tile (where you stand to interact), door face
   const BUILDINGS = [
-    { id: 'ministry', name: 'Ministry of Everything', x: 3, y: 4, w: 8, h: 7, ht: 4.4, wall: '#ddd6c6', roof: '#6d6a63', door: [7, 11], face: 'y', sign: 'MINISTRY OF\nEVERYTHING', signCol: '#1d4f91', icon: '🏛️' },
-    { id: 'hospital', name: 'Mtaa Hospital', x: 18, y: 5, w: 6, h: 6, ht: 3.1, wall: '#f4f6f7', roof: '#a9bccf', door: [21, 11], face: 'y', sign: 'MTAA HOSPITAL', signCol: '#c0392b', icon: '🏥' },
-    { id: 'school', name: 'Mtaa Primary School', x: 25, y: 7, w: 5, h: 4, ht: 2.4, wall: '#f2c14e', roof: '#8b4a2b', door: [27, 11], face: 'y', sign: 'MTAA PRIMARY', signCol: '#1e8449', icon: '🏫' },
-    { id: 'home', name: 'Your Home', x: 2, y: 20, w: 3, h: 3, ht: 1.7, wall: '#b99a6b', roof: '#aab6bf', door: [5, 21], face: 'x', sign: 'HOME', signCol: '#6d4c41', icon: '🏠' },
-    { id: 'agency', name: 'Overseas Jobs Bureau', x: 25, y: 18, w: 4, h: 3, ht: 2.3, wall: '#3b3b55', roof: '#22222f', door: [27, 21], face: 'y', sign: 'OVERSEAS JOBS\nBUREAU ✈', signCol: '#d4a017', icon: '✈️' },
-    { id: 'kiosk', name: 'Haraka Loans Kiosk', x: 12, y: 18, w: 2, h: 1, ht: 1.5, wall: '#27ae60', roof: '#1e8449', door: [13, 19], face: 'y', sign: 'HARAKA\nLOANS', signCol: '#145a32', icon: '📱', noInteract: true },
+    { id: 'ministry', name: G.L('Ministry of Everything'), x: 3, y: 4, w: 8, h: 7, ht: 4.4, wall: '#ddd6c6', roof: '#6d6a63', door: [7, 11], face: 'y', sign: G.L('MINISTRY OF\nEVERYTHING'), signCol: '#1d4f91', icon: '🏛️' },
+    { id: 'hospital', name: G.L('Mtaa Hospital'), x: 18, y: 5, w: 6, h: 6, ht: 3.1, wall: '#f4f6f7', roof: '#a9bccf', door: [21, 11], face: 'y', sign: G.L('MTAA HOSPITAL'), signCol: '#c0392b', icon: '🏥' },
+    { id: 'school', name: G.L('Mtaa Primary School'), x: 25, y: 7, w: 5, h: 4, ht: 2.4, wall: '#f2c14e', roof: '#8b4a2b', door: [27, 11], face: 'y', sign: G.L('MTAA PRIMARY'), signCol: '#1e8449', icon: '🏫' },
+    { id: 'home', name: G.L('Your Home'), x: 2, y: 20, w: 3, h: 3, ht: 1.7, wall: '#b99a6b', roof: '#aab6bf', door: [5, 21], face: 'x', sign: G.L('HOME'), signCol: '#6d4c41', icon: '🏠' },
+    { id: 'agency', name: G.L('Overseas Jobs Bureau'), x: 25, y: 18, w: 4, h: 3, ht: 2.3, wall: '#3b3b55', roof: '#22222f', door: [27, 21], face: 'y', sign: G.L('OVERSEAS JOBS\nBUREAU ✈'), signCol: '#d4a017', icon: '✈️' },
+    { id: 'kiosk', name: G.L('Haraka Loans Kiosk'), x: 12, y: 18, w: 2, h: 1, ht: 1.5, wall: '#27ae60', roof: '#1e8449', door: [13, 19], face: 'y', sign: G.L('HARAKA\nLOANS'), signCol: '#145a32', icon: '📱', noInteract: true },
     { id: 'shack1', x: 2, y: 25, w: 3, h: 2, ht: 1.5, wall: '#a88a5e', roof: '#8e9aa3', deco: true },
     { id: 'shack2', x: 2, y: 28, w: 3, h: 2, ht: 1.4, wall: '#9c7f52', roof: '#b0bcc5', deco: true },
-    { id: 'shop', x: 18, y: 26, w: 3, h: 3, ht: 1.8, wall: '#e8a0bf', roof: '#7d3c98', deco: true, sign: 'SALON & CYBER', signCol: '#4a235a', face: 'y' },
+    { id: 'shop', x: 18, y: 26, w: 3, h: 3, ht: 1.8, wall: '#e8a0bf', roof: '#7d3c98', deco: true, sign: G.L('SALON & CYBER'), signCol: '#4a235a', face: 'y' },
   ];
   W.INTERACT = {
-    market: { id: 'market', name: 'Mama Mboga\'s Market', x: 10.5, y: 22.3, icon: '🧺' },
+    market: { id: 'market', name: G.L('Mama Mboga\'s Market'), x: 10.5, y: 22.3, icon: '🧺' },
     van: { id: 'van', x: 29.6, y: 27.6 },
   };
   W.LOC = {
@@ -73,15 +73,15 @@
     });
     // matatus at the stage
     W.props.push({ type: 'matatu', x: 19.5, y: 19.0, rot: 0, col: '#f4d03f', stripe: '#e74c3c', text: 'NGANYA 46', k: 19 + 18.5 + 1 });
-    W.props.push({ type: 'matatu', x: 22.5, y: 19.0, rot: 0, col: '#1abc9c', stripe: '#8e44ad', text: 'BLESSED\nTRAFFIC', k: 22 + 18.5 + 1 });
+    W.props.push({ type: 'matatu', x: 22.5, y: 19.0, rot: 0, col: '#1abc9c', stripe: '#8e44ad', text: G.L('BLESSED\nTRAFFIC'), k: 22 + 18.5 + 1 });
     [[19, 18], [20, 18], [19, 19], [20, 19], [22, 18], [23, 18], [22, 19], [23, 19]].forEach(([x, y]) => (W.solid[y][x] = 1));
     // the van to "Overseas"
-    W.props.push({ type: 'matatu', x: 29.6, y: 28.4, rot: 0, col: '#ecf0f1', stripe: '#c0392b', text: 'OVERSEAS JOBS\nEXPRESS ✈', van: true, k: 29.6 + 28.4 });
+    W.props.push({ type: 'matatu', x: 29.6, y: 28.4, rot: 0, col: '#ecf0f1', stripe: '#c0392b', text: G.L('OVERSEAS JOBS\nEXPRESS ✈'), van: true, k: 29.6 + 28.4 });
     [[28, 28], [29, 28], [30, 28], [28, 29], [29, 29], [30, 29]].forEach(([x, y]) => (W.solid[y][x] = 1));
     // billboards (satire)
-    W.props.push({ type: 'billboard', x: 13.5, y: 12.5, text: 'HON. TUMBO:\nDEVELOPMENT\nIS COMING!™', col: '#24357a', k: 13 + 12 + 1 });
-    W.props.push({ type: 'billboard', x: 24.5, y: 24.5, text: 'JOBS IN EUROPE!\n$3000/MONTH\nNO EXPERIENCE*', col: '#7b241c', k: 24 + 24 + 1 });
-    W.props.push({ type: 'billboard', x: 30.5, y: 14.0, text: 'HARAKA LOANS\nCASH IN 3 SECS\nREGRET IN 3 DAYS', col: '#1e8449', k: 30 + 13 + 1 });
+    W.props.push({ type: 'billboard', x: 13.5, y: 12.5, text: G.L('HON. TUMBO:\nDEVELOPMENT\nIS COMING!™'), col: '#24357a', k: 13 + 12 + 1 });
+    W.props.push({ type: 'billboard', x: 24.5, y: 24.5, text: G.L('JOBS IN EUROPE!\n$3000/MONTH\nNO EXPERIENCE*'), col: '#7b241c', k: 24 + 24 + 1 });
+    W.props.push({ type: 'billboard', x: 30.5, y: 14.0, text: G.L('HARAKA LOANS\nCASH IN 3 SECS\nREGRET IN 3 DAYS'), col: '#1e8449', k: 30 + 13 + 1 });
     W.solid[12][13] = 1; W.solid[24][24] = 1; W.solid[13][30] = 1;
     // lamp posts
     [[3, 14], [9, 14], [19, 14], [26, 14], [14, 4], [14, 9], [17, 23], [17, 28], [14, 25]].forEach(([x, y]) => W.props.push({ type: 'lamp', x: x + 0.5, y: y + 0.5, k: x + y + 1 }));

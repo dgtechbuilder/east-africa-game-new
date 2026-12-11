@@ -396,8 +396,8 @@
       ...G.shuffle(G.QUIZ_FLAGS).slice(0, nf).map((t) => ({ t, flag: true })),
       ...G.shuffle(G.QUIZ_SAFE).slice(0, ns).map((t) => ({ t, flag: false })),
     ]);
-    const jobs = ['Security Guards', 'Drivers', 'Warehouse Staff', 'Hotel Cleaners', 'Factory Workers'];
-    return { title: 'NOW HIRING: ' + G.pick(jobs) + ' ABROAD!!', items };
+    const jobs = [G.L('Security Guards'), G.L('Drivers'), G.L('Warehouse Staff'), G.L('Hotel Cleaners'), G.L('Factory Workers')];
+    return { title: G.L('NOW HIRING: {job} ABROAD!!', { job: G.pick(jobs) }), items };
   };
 
   G.YOUTH_NAMES = ['Kevo', 'Achieng', 'Baraka', 'Wanjiru', 'Otieno', 'Halima', 'Musa', 'Njeri', 'Kip', 'Amani', 'Zawadi', 'Neema', 'Brayo', 'Faith', 'Juma', 'Atieno', 'Hassan', 'Mercy', 'Kamau', 'Imani'];

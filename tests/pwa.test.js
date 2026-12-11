@@ -70,7 +70,7 @@ check(lazyUnsaved.length === 0, 'files loaded later by crash-reports.js are save
 
   const run = async (type, ev) => { let p = null; ev.waitUntil = (x) => { p = x; }; ev.respondWith = (x) => { p = x; }; listeners[type](ev); return p && p.then ? await p : p; };
   await run('install', {});
-  const saved = stores.get('mwananchi-v1');
+  const saved = stores.get('mwananchi-v2');
   check(saved && saved.size >= APP_FILES.length - 1, 'installing saves the whole game (' + (saved ? saved.size : 0) + ' files)');
   await run('activate', {});
 
