@@ -3,7 +3,7 @@
   "private": true,
   "description": "Tests for the game. The game itself has no build step: open index.html.",
   "scripts": {
-    "test": "node tests/balance.test.js && node tests/pwa.test.js && node tests/playtest.test.js && node tools/i18n-check.js && node tests/playtest.test.js sw"
+    "test": "node tests/balance.test.js && node tests/pwa.test.js && node tests/lighting.test.js && node tests/playtest.test.js && node tools/i18n-check.js && node tests/playtest.test.js sw"
   },
   "devDependencies": {
     "jsdom": "^24.1.3"

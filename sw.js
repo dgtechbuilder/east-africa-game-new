@@ -21,6 +21,7 @@ const APP_FILES = [
   'js/lang/sw-game.js',
   'js/lang/sw-ui.js',
   'js/engine.js',
+  'js/lighting.js',
   'js/data.js',
   'js/sim.js',
   'js/world.js',

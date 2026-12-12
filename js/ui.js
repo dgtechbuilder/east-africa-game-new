@@ -329,6 +329,7 @@
         <button class="btn" data-help>${G.L('How to play')}</button>
         <button class="btn" data-codex>${G.L('Civic Notebook')}</button>
         <button class="btn" data-mute>${G.Audio.muted ? G.L('Sound: off') : G.L('Sound: on')}</button>
+        <button class="btn" data-light title="${G.L('Flat, Key light, Fill + rim, Glow + fog')}">${G.L('Lighting: {look}', { look: esc(G.L(G.Lighting.label(G.Lighting.getLighting()))) })}</button>
         <button class="btn" data-lang>🌍 ${G.lang === 'sw' ? 'English' : 'Kiswahili'}</button>
         <button class="btn ghost" data-quit>${G.L('Quit to title')}</button>
       </div>
@@ -337,6 +338,7 @@
     on(w, '[data-codex]', () => UI.showCodex());
     on(w, '[data-mute]', (el) => { G.Audio.init(); el.textContent = G.Audio.toggleMute() ? G.L('Sound: off') : G.L('Sound: on'); });
     on(w, '[data-lang]', () => G.setLang(G.lang === 'sw' ? 'en' : 'sw'));
+    on(w, '[data-light]', (el) => { el.textContent = G.L('Lighting: {look}', { look: G.L(G.Lighting.label(G.Lighting.cycle())) }); });
     on(w, '[data-quit]', () => { G.Game.toTitle(); });
   };
 

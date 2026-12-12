@@ -149,6 +149,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(true, 'mode ' + mode + ' runs 20s');
     } catch (e) { check(false, 'mode ' + mode + ': ' + e.message); }
   }
+  // ---------- lighting looks: the pause menu row, saving, and a few seconds of play in each ----------
+  try {
+    G.UI.closeAll(); G.Game.newSession('defence', G.UI.avatar); await sleep(80);
+    let guard = 0;
+    while (G.UI.modalOpen && guard++ < 10) { const m = modal(); const g = m.querySelector('[data-i]') || m.querySelector('[data-go]'); if (!g) break; g.click(); await sleep(50); }
+    check(G.Lighting && G.Lighting.getLighting() === 'key', 'lighting starts on Key light');
+    G.UI.showPause();
+    const btn = modal().querySelector('[data-light]');
+    check(btn && btn.textContent === G.L('Lighting: {look}', { look: G.L('Key light') }), 'pause menu shows a Lighting row (' + (btn && btn.textContent) + ')');
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      btn.click();
+      seen.push(G.Lighting.getLighting() + '=' + btn.textContent);
+      check(w.localStorage.getItem('mwananchi_lighting') === G.Lighting.getLighting(), 'look ' + G.Lighting.getLighting() + ' is saved');
+      step(1);
+    }
+    check(seen.join(',') === [['rim', 'Fill + rim'], ['glow', 'Glow + fog'], ['flat', 'Flat'], ['key', 'Key light']].map(([id, l]) => id + '=' + G.L('Lighting: {look}', { look: G.L(l) })).join(','), 'the Lighting row cycles Fill + rim, Glow + fog, Flat, Key light (' + seen.join(',') + ')');
+    G.UI.closeAll();
+    for (const id of ['flat', 'rim', 'glow']) { G.Lighting.setLighting(id); step(4); check(true, 'Linda Mtaa plays 4s in ' + G.Lighting.label(id)); }
+    G.Lighting.setLighting('key');
+  } catch (e) { check(false, 'lighting looks: ' + (e.stack || e.message)); }
   // ---------- every building panel, the notebook, help and pause menu ----------
   G.UI.closeAll(); G.Game.newSession('campaign', G.UI.avatar); await sleep(80);
   while (G.UI.modalOpen) { const m = modal(); const t = m.querySelector('[data-tut]'); if (t) t.checked = false; const g = m.querySelector('[data-i]') || m.querySelector('[data-go]'); if (!g) break; g.click(); await sleep(50); }

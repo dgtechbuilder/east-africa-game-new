@@ -85,8 +85,13 @@
     const legR = M.mul(base, M.mul(M.T(0, -0.5, 2), M.RY(A.lR || 0)));
     push(legL, [0, 0, -1], [0.5, 0.5, 1], L.pants);
     push(legR, [0, 0, -1], [0.5, 0.5, 1], L.pants);
-    if (L.shoes !== false) { push(legL, [0.08, 0, -1.85], [0.55, 0.52, 0.16], '#1d1d1d'); push(legR, [0.08, 0, -1.85], [0.55, 0.52, 0.16], '#1d1d1d'); }
+    if (L.shoes !== false) {
+      push(legL, [0.08, 0, -1.85], [0.55, 0.52, 0.16], '#1d1d1d'); push(legR, [0.08, 0, -1.85], [0.55, 0.52, 0.16], '#1d1d1d');
+      push(legL, [0.08, 0, -1.99], [0.57, 0.54, 0.03], '#cfc8b8'); push(legR, [0.08, 0, -1.99], [0.57, 0.54, 0.03], '#cfc8b8'); // soles (sort before the shoes: lower centre)
+    }
     push(base, [0, 0, 3], [0.5, 1, 1], L.shirt, torsoDecal(e));
+    if (!L.belly) push(base, [0, 0, 2.08], [0.53, 1.03, 0.1], G.hexShade(L.pants, 0.55)); // belt line splits shirt from trousers
+    push(base, [0, 0, 4.03], [0.3, 0.32, 0.06], G.hexShade(L.skin, 0.8)); // neck
     const armL = M.mul(base, M.mul(M.T(0, 1.5, 3.8), M.mul(M.RX(A.sL || 0), M.RY(A.aL || 0))));
     const armR = M.mul(base, M.mul(M.T(0, -1.5, 3.8), M.mul(M.RX(A.sR || 0), M.RY(A.aR || 0))));
     [armL, armR].forEach((am) => {
@@ -119,20 +124,52 @@
     const alpha = (L.alpha || 1) * (e.alpha == null ? 1 : e.alpha);
     if (alpha < 1) ctx.globalAlpha = alpha;
     const flash = e.flash > 0;
-    for (const p of parts) G.drawBox(ctx, p.m, p.c, p.h, p.col, { edge: true, flash, decal: p.decal });
+    // outline pass: every part filled and stroked fat in ink first, so only the outer silhouette survives
+    if (alpha >= 1 && !e.noOutline) {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1.6, 2.4 * G.view.zoom * Math.min(1.3, L.scale || 1));
+      const ink = flash ? '#fff' : (L.ink || '#1c1626');
+      for (const p of parts) G.drawBox(ctx, p.m, p.c, p.h, p.col, { sil: ink });
+      ctx.lineJoin = 'miter';
+    }
+    for (const p of parts) G.drawBox(ctx, p.m, p.c, p.h, p.col, { edge: true, flash, decal: p.decal, bevel: 0.9, contrast: true });
     if (alpha < 1) ctx.globalAlpha = 1;
   };
 
-  G.drawShadow = function (ctx, x, y, r, a) {
+  // soft contact shadow under the feet, plus (when ht is given) a long shadow cast away from the sun
+  G.drawShadow = function (ctx, x, y, r, a, ht) {
+    const LS = G.Lighting ? G.Lighting.cur.shadow : null; // lighting look: Flat has none, Fill + rim softer ones
+    if (LS && !LS.contact && !LS.cast) return;
     const s = G.w2s(x, y, 0), z = G.view.zoom;
-    ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.25) + ')';
-    ctx.beginPath(); ctx.ellipse(s[0], s[1], r * 34 * z, r * 17 * z, 0, 0, Math.PI * 2); ctx.fill();
+    a = a == null ? 0.25 : a;
+    if (ht && (!LS || LS.cast)) {
+      const t = G.w2s(x + G.SUN[0] * ht, y + G.SUN[1] * ht, 0);
+      const dx = t[0] - s[0], dy = t[1] - s[1], len = Math.hypot(dx, dy);
+      ctx.fillStyle = 'rgba(20,24,40,' + Math.min(0.42, a * 1.7) * (LS ? LS.cast : 1) + ')';
+      ctx.beginPath(); ctx.ellipse((s[0] + t[0]) / 2, (s[1] + t[1]) / 2, len / 2 + r * 22 * z, r * 22 * z, Math.atan2(dy, dx), 0, Math.PI * 2); ctx.fill();
+    }
+    if (LS) { if (!LS.contact) return; a *= LS.contact; }
+    const rx = r * 50 * z, ry = r * 25 * z;
+    ctx.save(); ctx.translate(s[0], s[1]); ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, 'rgba(10,12,24,' + Math.min(0.65, a * 2.4) + ')');
+    g.addColorStop(0.55, 'rgba(10,12,24,' + Math.min(0.45, a * 1.5) + ')');
+    g.addColorStop(1, 'rgba(10,12,24,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   };
 
   function walkPose(e, dt, moving, speed) {
     e.walkAmt = G.lerp(e.walkAmt || 0, moving ? 1 : 0, Math.min(1, dt * 10));
-    e.walkPh = (e.walkPh || 0) + dt * (speed || 4) * 2.4;
+    const ph0 = e.walkPh || 0;
+    e.walkPh = ph0 + dt * (speed || 4) * 2.4;
     const s = Math.sin(e.walkPh) * e.walkAmt;
+    // a puff of dust at each footfall on loose ground (player only, to keep it cheap)
+    if (e.kind === 'player' && moving && Math.floor(e.walkPh / Math.PI) !== Math.floor(ph0 / Math.PI) && G.World && G.World.tiles.length) {
+      const t = (G.World.tiles[Math.floor(e.y)] || [])[Math.floor(e.x)], T = G.World.T;
+      const col = t === T.DIRT ? '#d8b98a' : t === T.FIELD ? '#a8d98a' : t === T.ROAD || t === T.LOT ? '#9a9ca3' : t === T.PAVE ? '#e2dccf' : null;
+      if (col) for (let i = 0; i < 2; i++) G.FX.parts.push({ x: e.x + G.rand(-0.15, 0.15), y: e.y + G.rand(-0.15, 0.15), z: 0.05, vx: G.rand(-0.6, 0.6), vy: G.rand(-0.6, 0.6), vz: 1.2, life: 0.35, max: 0.35, col, size: 3 + Math.random() * 2 });
+    }
     const br = Math.sin(e.walkPh * 0.25 + (e.seed || 0)) * 0.04;
     e.pose = { aL: -s * 0.85, aR: s * 0.85, lL: s * 0.8, lR: -s * 0.8, sL: 0.08 + br, sR: -0.08 - br };
   }
@@ -146,7 +183,7 @@
   FX.burst = function (x, y, z, n, cols, spd) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = (spd || 3) * (0.4 + Math.random());
-      FX.parts.push({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 2 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, max: 0.9, col: G.pick(cols), size: 3 + Math.random() * 4 });
+      FX.parts.push({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 2 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, max: 0.9, col: G.pick(cols), size: 3 + Math.random() * 4, glow: z > 0.5 });
     }
   };
   FX.text = function (x, y, z, text, col, size, o) {
@@ -702,7 +739,8 @@
     const z = Math.max(0.75, G.view.zoom);
     const s = G.w2s(pr.x, pr.y, pr.z);
     const sh = G.w2s(pr.x, pr.y, 0);
-    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], 9 * z, 4.5 * z, 0, 0, Math.PI * 2); ctx.fill();
+    const LS = G.Lighting ? G.Lighting.cur.shadow : null;
+    if (!LS || LS.contact) { ctx.fillStyle = 'rgba(0,0,0,' + 0.2 * (LS ? LS.contact : 1) + ')'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], 9 * z, 4.5 * z, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.save(); ctx.translate(s[0], s[1]);
     ctx.font = '700 ' + Math.round(11 * z) + 'px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (pr.kind === 'bubble') {

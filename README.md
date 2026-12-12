@@ -69,12 +69,26 @@ For developers: write player-visible text as `G.L('English text', { name: value 
 * **MPs' perks** → cut them below 8% and the MPs send hired goons. Keep them angry and they also **stall the budget vote**, holding back up to 30% of each day's money (shown in the Ministry panel and the morning paper).
 * Memo decisions have delayed consequences that arrive days later in the newspaper.
 
+## Lighting looks
+
+Pause (Esc or ☰) and tap **Lighting** to cycle through four looks. The choice is saved on the device (`localStorage` key `mwananchi_lighting`) and comes back next time; anything unknown falls back to Key light.
+
+| Look | What you see |
+| --- | --- |
+| **Flat** | Even light: no face shading, no shadows, no vignette. The cheapest look; outlines keep everything readable. |
+| **Key light** (default) | The sun from the front-left: lit and shaded sides, baked ground shadows, wall occlusion, characters' cast shadows and drifting cloud shadows. This is how the game looked before the looks were added. |
+| **Fill + rim** | A fill light lifts the shaded sides, shadows are softer, and a warm rim light traces the back edges of characters, trees, props and the outer edges of buildings. |
+| **Glow + fog** | Key light plus glows on street lamps, matatu headlights, pickups, hit flashes, sparks, the arsonists' torches and fires, and a haze over the far rows of town. |
+
+`js/lighting.js` owns the table (same ids and parameter names as Kunta's other games: `ambient`, `key`, `fill`, `rim`, `glow`, `fog`) and calls the renderer's hooks: `G.setShading` for face shading in `engine.js`, and a ground re-bake in `world.js` only when the look's shadows change. Glow sprites and fog gradients are drawn once and reused, never per frame. On low-memory phones (or with `?lowfx` in the address) Glow + fog uses smaller sprites and skips the per-spark glows.
+
 ## Code layout
 
 ```
 index.html      page shell + HUD markup
 style.css       UI styling
 js/engine.js    iso projection, tiny 3D box renderer (back-face culling + painter sort), input, WebAudio synth
+js/lighting.js  the four lighting looks (Flat, Key light, Fill + rim, Glow + fog), saved choice, glow and fog drawing
 js/data.js      characters, enemies, bosses, decision memos, policies, Civic Notebook, red-flag quiz
 js/sim.js       governance model: budget → services → household ledger → ripple chains
 js/world.js     town map, buildings, props, collision, floor pre-render
@@ -105,6 +119,7 @@ npm test
 
 * `tests/balance.test.js` plays the governance sim for 10 days, 40 times per strategy, and checks that doing nothing ends around a D without collapsing, careful budgeting reaches a C and careful budgeting plus reforms reaches a B. If you retune `js/sim.js`, run it first.
 * `tests/pwa.test.js` checks the manifest and icons, that `sw.js` saves every file the page loads, and runs the service worker against fake caches to prove the game loads offline.
+* `tests/lighting.test.js` checks the four looks and their order, that the choice is saved and restored, the Key light fallback, that Key light shades exactly as before, the ground re-bake on a look change, and draws the town in every look. It needs nothing from `npm install`: `node tests/lighting.test.js`.
 * `tests/playtest.test.js` loads the game in a headless page (jsdom, with a canvas that draws nothing) and plays the guided Day 1 step by step, the Skip button, and 20 seconds of every mode, failing on any console error. It checks game logic and wiring, not how things look. It also opens every building panel, the notebook and the pause menu. `node tests/playtest.test.js sw` runs it all again in Kiswahili and fails if any text shown has no translation or a `{placeholder}` is left unfilled.
 * `tools/i18n-check.js` (also part of `npm test`) checks that every `G.L(...)` text and every prose string in the game data has a Kiswahili translation that keeps the same placeholders and HTML tags.
 

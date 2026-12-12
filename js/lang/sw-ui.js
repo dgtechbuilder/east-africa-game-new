@@ -339,4 +339,11 @@ window.G.swAdd({
   "Day by day. Decisions take days to show.": "Siku baada ya siku. Maamuzi huchukua siku kadhaa kuonekana.",
   "Advance day ▶": "Songa siku inayofuata ▶",
   "Advance a couple of days to see trends.": "Songa mbele siku kadhaa ili kuona mwenendo.",
+  // lighting looks (pause menu)
+  'Lighting: {look}': 'Mwanga: {look}',
+  'Flat': 'Bapa',
+  'Key light': 'Mwanga mkuu',
+  'Fill + rim': 'Mwanga wa pembeni',
+  'Glow + fog': "Mng'ao + ukungu",
+  'Flat, Key light, Fill + rim, Glow + fog': "Bapa, Mwanga mkuu, Mwanga wa pembeni, Mng'ao + ukungu",
 });
