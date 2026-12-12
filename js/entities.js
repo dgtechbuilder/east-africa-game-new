@@ -138,14 +138,17 @@
 
   // soft contact shadow under the feet, plus (when ht is given) a long shadow cast away from the sun
   G.drawShadow = function (ctx, x, y, r, a, ht) {
+    const LS = G.Lighting ? G.Lighting.cur.shadow : null; // lighting look: Flat has none, Fill + rim softer ones
+    if (LS && !LS.contact && !LS.cast) return;
     const s = G.w2s(x, y, 0), z = G.view.zoom;
     a = a == null ? 0.25 : a;
-    if (ht) {
+    if (ht && (!LS || LS.cast)) {
       const t = G.w2s(x + G.SUN[0] * ht, y + G.SUN[1] * ht, 0);
       const dx = t[0] - s[0], dy = t[1] - s[1], len = Math.hypot(dx, dy);
-      ctx.fillStyle = 'rgba(20,24,40,' + Math.min(0.42, a * 1.7) + ')';
+      ctx.fillStyle = 'rgba(20,24,40,' + Math.min(0.42, a * 1.7) * (LS ? LS.cast : 1) + ')';
       ctx.beginPath(); ctx.ellipse((s[0] + t[0]) / 2, (s[1] + t[1]) / 2, len / 2 + r * 22 * z, r * 22 * z, Math.atan2(dy, dx), 0, Math.PI * 2); ctx.fill();
     }
+    if (LS) { if (!LS.contact) return; a *= LS.contact; }
     const rx = r * 50 * z, ry = r * 25 * z;
     ctx.save(); ctx.translate(s[0], s[1]); ctx.scale(1, ry / rx);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
@@ -180,7 +183,7 @@
   FX.burst = function (x, y, z, n, cols, spd) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = (spd || 3) * (0.4 + Math.random());
-      FX.parts.push({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 2 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, max: 0.9, col: G.pick(cols), size: 3 + Math.random() * 4 });
+      FX.parts.push({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 2 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, max: 0.9, col: G.pick(cols), size: 3 + Math.random() * 4, glow: z > 0.5 });
     }
   };
   FX.text = function (x, y, z, text, col, size, o) {
@@ -736,7 +739,8 @@
     const z = Math.max(0.75, G.view.zoom);
     const s = G.w2s(pr.x, pr.y, pr.z);
     const sh = G.w2s(pr.x, pr.y, 0);
-    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], 9 * z, 4.5 * z, 0, 0, Math.PI * 2); ctx.fill();
+    const LS = G.Lighting ? G.Lighting.cur.shadow : null;
+    if (!LS || LS.contact) { ctx.fillStyle = 'rgba(0,0,0,' + 0.2 * (LS ? LS.contact : 1) + ')'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], 9 * z, 4.5 * z, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.save(); ctx.translate(s[0], s[1]);
     ctx.font = '700 ' + Math.round(11 * z) + 'px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (pr.kind === 'bubble') {

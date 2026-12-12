@@ -133,6 +133,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check(true, 'mode ' + mode + ' runs 20s');
     } catch (e) { check(false, 'mode ' + mode + ': ' + e.message); }
   }
+  // ---------- lighting looks: the pause menu row, saving, and a few seconds of play in each ----------
+  try {
+    G.UI.closeAll(); G.Game.newSession('defence', G.UI.avatar); await sleep(80);
+    let guard = 0;
+    while (G.UI.modalOpen && guard++ < 10) { const m = modal(); const g = m.querySelector('[data-i]') || m.querySelector('[data-go]'); if (!g) break; g.click(); await sleep(50); }
+    check(G.Lighting && G.Lighting.getLighting() === 'key', 'lighting starts on Key light');
+    G.UI.showPause();
+    const btn = modal().querySelector('[data-light]');
+    check(btn && btn.textContent === 'Lighting: Key light', 'pause menu shows a Lighting row (' + (btn && btn.textContent) + ')');
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      btn.click();
+      seen.push(G.Lighting.getLighting() + '=' + btn.textContent.replace('Lighting: ', ''));
+      check(w.localStorage.getItem('mwananchi_lighting') === G.Lighting.getLighting(), 'look ' + G.Lighting.getLighting() + ' is saved');
+      step(1);
+    }
+    check(seen.join(',') === 'rim=Fill + rim,glow=Glow + fog,flat=Flat,key=Key light', 'the Lighting row cycles Fill + rim, Glow + fog, Flat, Key light (' + seen.join(',') + ')');
+    G.UI.closeAll();
+    for (const id of ['flat', 'rim', 'glow']) { G.Lighting.setLighting(id); step(4); check(true, 'Linda Mtaa plays 4s in ' + G.Lighting.label(id)); }
+    G.Lighting.setLighting('key');
+  } catch (e) { check(false, 'lighting looks: ' + (e.stack || e.message)); }
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   w.close(); srv.close(); process.exit();
 })().catch((e) => { console.log('FAIL harness ' + (e.stack || e)); process.exit(1); });
