@@ -909,7 +909,7 @@
   Game.ruinBuilding = function (b) {
     const S = G.S, D = S.def;
     b.ruined = true; b.fire = 0; b.hp = 0;
-    b.ht = Math.max(0.7, b.ht0 * 0.4); b.sign = null;
+    b.ht = Math.max(0.7, b.ht0 * 0.4); b.sign = null; W.renderFloor();
     D.stability -= 12;
     FX.shake = 14;
     FX.burst(b.x + b.w / 2, b.y + b.h / 2, 1, 26, ['#2d3436', '#636e72', '#e67e22'], 5);
@@ -984,7 +984,7 @@
     const S = G.S, hh = S.household, c = Game.defRepairCost(b);
     if (!c || hh.wallet < c) return false;
     hh.wallet -= c;
-    if (b.ruined) { b.ruined = false; b.hp = 60; b.ht = b.ht0; b.sign = b.sign0; S.def.stability = Math.min(100, S.def.stability + 5); }
+    if (b.ruined) { b.ruined = false; b.hp = 60; b.ht = b.ht0; b.sign = b.sign0; S.def.stability = Math.min(100, S.def.stability + 5); W.renderFloor(); }
     else b.hp = 100;
     return true;
   };
@@ -1167,6 +1167,7 @@
     g.addColorStop(1, night > 0 ? mix('#d6f0ff', '#1a1f45', night) : '#d6f0ff');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     if (!S || !W.floor) return;
+    drawSkyClouds(ctx, w, h, night, now);
     // camera
     let tx, ty;
     if (S.passive) { S.camPan += 0.0015; tx = 16 + Math.cos(S.camPan) * 7; ty = 16 + Math.sin(S.camPan) * 7; }
@@ -1195,7 +1196,8 @@
     if (!S.passive) chars.push(p);
     S.enemies.forEach((e) => chars.push(e));
     S.youths.forEach((y) => chars.push(y));
-    for (const c of chars) G.drawShadow(ctx, c.x, c.y, 0.42 * (c.look.scale || 1) * (c.z > 0.5 ? 0.7 : 1), (c.alpha == null ? 1 : c.alpha) * 0.25);
+    const sunA = 1 - night * 0.8; // long shadows fade out at night
+    for (const c of chars) { const sc = c.look.scale || 1, air = c.z > 0.5; G.drawShadow(ctx, c.x, c.y, 0.42 * sc * (air ? 0.7 : 1), (c.alpha == null ? 1 : c.alpha) * 0.25, c.down || air ? 0 : 2.4 * sc * sunA); }
     for (const k of S.pickups) G.drawShadow(ctx, k.x, k.y, 0.18, 0.2);
     // sorted world
     const list = [];
@@ -1207,6 +1209,7 @@
     if (S.def) for (const b of S.def.bldgs) if (b.fire > 0 && !b.ruined) list.push({ k: b.x + b.y + b.w + b.h - 0.5, f: (cx) => drawFire(cx, b, S.t) });
     list.sort((a, b) => a.k - b.k);
     for (const d of list) d.f(ctx);
+    drawCloudShadows(ctx, S.t, night);
     FX.drawTop(ctx);
 
     // overlays: hp bars, bubbles, tags
@@ -1294,6 +1297,41 @@
       decal: (c, f, q) => { if (f === 2) G.faceText(c, q, '100% PAID\n0% BUILT', { color: '#fff', size: 18, bg: 'rgba(0,0,0,0.35)' }); if (f === 0) { c.fillStyle = '#fff'; for (let k = 0; k < 3; k++) { const a = G.quv(q, k * 0.33, 0.6), bb = G.quv(q, k * 0.33 + 0.16, 0.6), cc = G.quv(q, k * 0.33 + 0.16, 0.8), d = G.quv(q, k * 0.33, 0.8); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(bb[0], bb[1]); c.lineTo(cc[0], cc[1]); c.lineTo(d[0], d[1]); c.fill(); } } } });
   }
 
+  // ---------- depth & atmosphere ----------
+  // drifting cloud shadows: soft dark patches that slide over streets, roofs and people alike
+  const CLOUDS = [[3, 6, 4.2, 0.11], [17, 2, 5.5, 0.09], [28, 14, 3.6, 0.1], [9, 22, 4.8, 0.08], [22, 27, 3.2, 0.1]];
+  function drawCloudShadows(ctx, t, night) {
+    if (night > 0.6) return;
+    const z = G.view.zoom, span = W.N + 16;
+    for (const [x0, y0, r, a] of CLOUDS) {
+      const x = ((x0 + t * 0.35) % span + span) % span - 8, y = ((y0 + t * 0.18) % span + span) % span - 8;
+      const s = G.w2s(x, y, 0), rx = r * 45 * z;
+      ctx.save(); ctx.translate(s[0], s[1]); ctx.scale(1, 0.5);
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      gr.addColorStop(0, 'rgba(20,30,60,' + a * (1 - night) + ')'); gr.addColorStop(0.6, 'rgba(20,30,60,' + a * 0.7 * (1 - night) + ')'); gr.addColorStop(1, 'rgba(20,30,60,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  // fluffy clouds behind and below the floating town, moving slower than the camera (parallax)
+  const SKY = []; { const r = G.seeded(42); for (let i = 0; i < 14; i++) SKY.push({ x: r() * 3000, y: r() * 1800, s: 0.6 + r() * 0.9, d: 0.25 + r() * 0.35 }); }
+  function drawSkyClouds(ctx, w, h, night, now) {
+    const v = G.view, z = v.zoom;
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.75 - night * 0.6) + ')';
+    for (const c of SKY) {
+      const k = c.d; // depth: lower = further away = moves less
+      let x = (c.x - v.ox * k * z + now * 0.004 * k) % 3000, y = (c.y - v.oy * k * z) % 1800;
+      if (x < 0) x += 3000; if (y < 0) y += 1800;
+      x -= 400; y -= 300;
+      if (x < -300 || x > w + 300 || y < -200 || y > h + 200) continue;
+      const r = 46 * c.s * (0.6 + k);
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.6, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - r * 0.8, y + r * 0.1, r * 0.9, r * 0.45, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + r * 0.5, y - r * 0.28, r * 0.85, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   function mix(a, b, t) {
     const A = G.rgb(a), B = G.rgb(b);
     return 'rgb(' + Math.round(A[0] + (B[0] - A[0]) * t) + ',' + Math.round(A[1] + (B[1] - A[1]) * t) + ',' + Math.round(A[2] + (B[2] - A[2]) * t) + ')';

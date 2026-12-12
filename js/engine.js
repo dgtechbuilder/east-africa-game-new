@@ -11,6 +11,10 @@
   const L0 = [0.3, 0.6, 1.0];
   const LL = Math.hypot(L0[0], L0[1], L0[2]);
   const LIGHT = [L0[0] / LL, L0[1] / LL, L0[2] / LL];
+  // ground offset of a cast shadow per world unit of height. The sun sits over the front-left (+y) side,
+  // like the face shading, but swung round so shadows fall to the right of things where you can see them
+  // instead of hiding behind them.
+  G.SUN = [0.12, -0.82];
 
   // ---------- utils ----------
   G.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -93,6 +97,11 @@
     return (cache[hex] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]);
   }
   G.rgb = rgb;
+  // hex in, hex out: darken (f<1) or lighten (f>1) a colour so it can feed drawBox
+  G.hexShade = function (hex, f) {
+    const c = rgb(hex);
+    return '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0')).join('');
+  };
   G.shade = function (hex, f, mix, mixCol) {
     const c = rgb(hex);
     let r = c[0] * f, g = c[1] * f, b = c[2] * f;
@@ -148,6 +157,9 @@
    * Draw a box. mx: 3x4 matrix (local -> world). c: local centre, h: half extents.
    * col: hex string, or array of 6 face colours [+x,-x,+y,-y,+z,-z]. o: {alpha, flash, decal(ctx, faceIndex, quad), edge}
    */
+  // top-face edge k (corners TOP[k] -> TOP[k+1]) borders side face TOP_SIDE[k]
+  const TOP = [4, 5, 7, 6, 4], TOP_SIDE = [3, 0, 2, 1];
+  const vis = new Array(6);
   G.drawBox = function (ctx, mx, c, h, col, o) {
     const S = new Array(8);
     for (let i = 0; i < 8; i++) {
@@ -156,27 +168,45 @@
     }
     const flash = o && o.flash;
     const edge = o && o.edge;
+    const sil = o && o.sil; // silhouette pass: fill + fat stroke in one dark colour (outline behind the real draw)
+    const bevel = o && o.bevel;
+    const contrast = o && o.contrast; // extra shading range for characters
     for (let f = 0; f < 6; f++) {
       const F = FACES[f];
       const n = M.rot(mx, F.n[0], F.n[1], F.n[2]);
       const nl = Math.hypot(n[0], n[1], n[2]) || 1;
       const dv = (n[0] * VD[0] + n[1] * VD[1] + n[2] * VD[2]) / nl;
-      if (dv <= 0.0001) continue;
-      const lt = (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / nl;
-      const b = 0.56 + 0.44 * Math.max(0, lt);
-      const fc = typeof col === 'string' ? col : col[f];
-      const fill = G.shade(fc, b, flash ? 0.75 : 0);
-      ctx.fillStyle = fill;
+      vis[f] = dv > 0.0001;
+      if (!vis[f]) continue;
       ctx.beginPath();
       const a = S[F.i[0]];
       ctx.moveTo(a[0], a[1]);
       for (let k = 1; k < 4; k++) { const p = S[F.i[k]]; ctx.lineTo(p[0], p[1]); }
       ctx.closePath();
+      if (sil) { ctx.fillStyle = sil; ctx.strokeStyle = sil; ctx.fill(); ctx.stroke(); continue; }
+      const lt = (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / nl;
+      const b = contrast ? 0.48 + 0.58 * Math.max(0, lt) : 0.56 + 0.44 * Math.max(0, lt);
+      const fc = typeof col === 'string' ? col : col[f];
+      const fill = G.shade(fc, b, flash ? 0.75 : 0);
+      ctx.fillStyle = fill;
       ctx.fill();
       if (edge) { ctx.strokeStyle = G.shade(fc, b * 0.62); ctx.lineWidth = Math.max(0.6, 0.9 * G.view.zoom); }
       else { ctx.strokeStyle = fill; ctx.lineWidth = 0.7; }
       ctx.stroke();
       if (o && o.decal) o.decal(ctx, f, F.i.map((k) => S[k]));
+    }
+    // bevel: a thin catch-light along the top edges that face the viewer, so boxes read as solid blocks
+    if (bevel && !sil && vis[4]) {
+      const fc = typeof col === 'string' ? col : col[4];
+      ctx.strokeStyle = flash ? '#fff' : G.shade(fc, 1.2, 0.38);
+      ctx.lineWidth = Math.max(0.8, (bevel === true ? 1.1 : bevel) * G.view.zoom);
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        if (!vis[TOP_SIDE[k]]) continue;
+        const p0 = S[TOP[k]], p1 = S[TOP[k + 1]];
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+      }
+      ctx.stroke();
     }
   };
 
