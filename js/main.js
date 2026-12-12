@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const G = window.G;
+  G.i18nApplyData(); // Kiswahili: swap translated text into the game data before anything is drawn
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1;

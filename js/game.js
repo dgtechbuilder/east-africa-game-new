@@ -15,7 +15,7 @@
     if (!id || !G.CODEX[id] || codex.has(id)) return;
     codex.add(id); Game.newCodex.add(id);
     try { localStorage.setItem('mwananchi_codex', JSON.stringify([...codex])); } catch (e) { /* ignore */ }
-    G.UI.toast('📓 Civic Notebook: "' + G.CODEX[id].t + '" unlocked (press N)', 'info', 4);
+    G.UI.toast(G.L('📓 Civic Notebook: "{title}" unlocked (press N)', { title: G.CODEX[id].t }), 'info', 4);
   };
 
   // ---------- campaign save (checkpoint each morning) ----------
@@ -107,7 +107,7 @@
     S.todayMemos = memos.map((m) => m.id);
     S.lastReport = report || null;
     Game.saveCampaign(S);
-    if (resumed) G.UI.toast('💾 Welcome back, ' + S.household.name + '. Picking up on Day ' + S.day + ' of ' + Game.CAMPAIGN_DAYS + '.', 'info', 4);
+    if (resumed) G.UI.toast(G.L('💾 Welcome back, {name}. Picking up on Day {d} of {n}.', { name: S.household.name, d: S.day, n: Game.CAMPAIGN_DAYS }), 'info', 4);
     G.UI.showNewspaper(S, report, () => {
       Game.runMemos(memos, () => {
         Game.planDay(); G.UI.dayBanner(S);
@@ -163,18 +163,18 @@
 
   // ---------- events ----------
   const EV = {
-    raid: { title: 'Inflation Raid at the Market', icon: '📈', loc: 'market', desc: 'Price-hike monsters are terrorising Mama Mboga\'s stalls. Clear them out!', codex: 'inflation' },
-    sharks: { title: 'Loan Sharks at the Kiosk', icon: '📱', loc: 'kiosk', desc: 'Haraka Loans agents are hounding debtors (maybe you). Chase them off!', codex: 'loanapps' },
-    recruit: { title: 'Recruitment Drive at the Bus Stage', icon: '🛂', loc: 'stage', desc: 'Fake-job agents are luring youths onto the "Overseas Jobs Express". Hit agents to free youths — or press E near a youth to warn them first.', codex: 'trafficking' },
-    goons: { title: 'Hired Goons at the Ministry', icon: '📢', loc: 'plaza', desc: 'An MP has paid a crowd to "express displeasure". Break it up!', codex: 'handouts' },
-    ghosts: { title: 'Ghost Workers at the Hospital', icon: '👻', loc: 'hospital', desc: 'Payroll phantoms are haunting the hospital — collecting salaries, treating nobody.', codex: 'ghostworkers' },
+    raid: { title: G.L('Inflation Raid at the Market'), icon: '📈', loc: 'market', desc: G.L('Price-hike monsters are terrorising Mama Mboga\'s stalls. Clear them out!'), codex: 'inflation' },
+    sharks: { title: G.L('Loan Sharks at the Kiosk'), icon: '📱', loc: 'kiosk', desc: G.L('Haraka Loans agents are hounding debtors (maybe you). Chase them off!'), codex: 'loanapps' },
+    recruit: { title: G.L('Recruitment Drive at the Bus Stage'), icon: '🛂', loc: 'stage', desc: G.L('Fake-job agents are luring youths onto the "Overseas Jobs Express". Hit agents to free youths — or press E near a youth to warn them first.'), codex: 'trafficking' },
+    goons: { title: G.L('Hired Goons at the Ministry'), icon: '📢', loc: 'plaza', desc: G.L('An MP has paid a crowd to "express displeasure". Break it up!'), codex: 'handouts' },
+    ghosts: { title: G.L('Ghost Workers at the Hospital'), icon: '👻', loc: 'hospital', desc: G.L('Payroll phantoms are haunting the hospital — collecting salaries, treating nobody.'), codex: 'ghostworkers' },
   };
   const BOSS_LOC = { tumbo: 'market', tenda: 'hospital', sijui: 'plaza', kiti: 'cross' };
 
   Game.makeEvent = function (id, startAt) {
     if (id.startsWith('boss:')) {
       const b = id.split(':')[1], B = G.BOSSES[b], l = LOC[BOSS_LOC[b]];
-      return { id, type: 'boss', bossId: b, title: 'BOSS: ' + B.name, icon: '👑', desc: B.title + ' — ' + B.moves, x: l[0], y: l[1], state: 'pending', startAt, enemies: [] };
+      return { id, type: 'boss', bossId: b, title: G.L('BOSS: {name}', { name: B.name }), icon: '👑', desc: B.title + ' — ' + B.moves, x: l[0], y: l[1], state: 'pending', startAt, enemies: [] };
     }
     const d = EV[id], l = LOC[d.loc];
     return { id, type: id, title: d.title, icon: d.icon, desc: d.desc, codex: d.codex, x: l[0], y: l[1], state: 'pending', startAt, enemies: [], queue: [] };
@@ -215,7 +215,7 @@
     ev.state = 'active';
     G.sfx('alert');
     if (ev.type !== 'boss') G.UI.toast(ev.icon + ' ' + ev.title, 'warn', 4);
-    else G.UI.toast('👑 A boss has appeared: ' + G.BOSSES[ev.bossId].name + '. Head to the marker!', 'warn', 5);
+    else G.UI.toast(G.L('👑 A boss has appeared: {name}. Head to the marker!', { name: G.BOSSES[ev.bossId].name }), 'warn', 5);
     const d = S.day;
     switch (ev.type) {
       case 'raid': {
@@ -289,16 +289,16 @@
     if (ev.type === 'recruit') {
       const mine = S.youths.filter((y) => y.ev === ev);
       const lost = mine.filter((y) => y.state === 'lost').length;
-      ev.result = (ev.youths - lost) + '/' + ev.youths + ' safe';
-      if (lost === 0) { G.UI.toast('🛂 Every youth made it home safe. Recruiters gave up for today.', 'good', 4); reward += 150; S.nation.awareness += 4; }
-      else G.UI.toast('🛂 Drive over: ' + ev.result + '. ' + lost + ' boarded the van.', 'bad', 5);
-    } else if (ev.type !== 'boss') G.UI.toast('✅ ' + ev.title + ' — cleared!', 'good', 3);
+      ev.result = G.L('{safe}/{total} safe', { safe: ev.youths - lost, total: ev.youths });
+      if (lost === 0) { G.UI.toast(G.L('🛂 Every youth made it home safe. Recruiters gave up for today.'), 'good', 4); reward += 150; S.nation.awareness += 4; }
+      else G.UI.toast(G.L('🛂 Drive over: {result}. {lost} boarded the van.', { result: ev.result, lost }), 'bad', 5);
+    } else if (ev.type !== 'boss') G.UI.toast(G.L('✅ {title} — cleared!', { title: ev.title }), 'good', 3);
     for (let i = 0; i < 4; i++) G.spawnPickup(S, 'coin', p.x + G.rand(-1, 1), p.y + G.rand(-1, 1), Math.round(reward / 4));
     p.hope = Math.min(100, p.hope + 15);
     G.sfx('good');
     if (ev.codex) Game.unlock(ev.codex);
     if (S.mode === 'campaign' && S.events.every((e) => e.state === 'done' || e.state === 'failed'))
-      setTimeout(() => G.UI.toast('🌙 All clear for today. Head HOME (E at the door) to sleep — or explore & manage buildings.', 'info', 6), 1500);
+      setTimeout(() => G.UI.toast(G.L('🌙 All clear for today. Head HOME (E at the door) to sleep — or explore & manage buildings.'), 'info', 6), 1500);
   };
 
   // ---------- day end ----------
@@ -315,15 +315,15 @@
       if (ev.type === 'recruit') {
         const lured = S.youths.filter((y) => y.ev === ev && y.state === 'lured');
         lured.forEach((y) => { S.stats.lost++; });
-        if (lured.length) notes.push('😔 ' + lured.length + ' youth(s) were driven off in the van overnight.');
+        if (lured.length) notes.push(G.L('😔 Youths driven off in the van overnight: {n}.', { n: lured.length }));
         S.nation.recruiterHeat += 4;
       } else if (ev.type === 'boss') {
-        if (ev.spawned && ev.enemies[0] && !ev.enemies[0].dead) { notes.push('👑 ' + G.BOSSES[ev.bossId].name + ' got away. He\'ll be back tomorrow.'); S.carryBoss = ev.bossId; S.nation.trust -= 3; }
-        else if (!ev.spawned) { notes.push('👑 You skipped ' + G.BOSSES[ev.bossId].name + '. He\'ll be back tomorrow.'); S.carryBoss = ev.bossId; }
-      } else if (ev.type === 'raid') { notes.push('📈 The market raid went unchecked — vendors raised prices.'); S.nation.costIndex += 0.02; }
-      else if (ev.type === 'goons') { notes.push('📢 The hired goons scared shoppers away.'); S.nation.trust -= 2; }
-      else if (ev.type === 'ghosts') { notes.push('👻 Ghost workers collected another day\'s pay.'); S.nation.treasury -= 0.5; }
-      else if (ev.type === 'sharks') { notes.push('📱 The loan sharks kept texting everyone\'s mothers.'); }
+        if (ev.spawned && ev.enemies[0] && !ev.enemies[0].dead) { notes.push(G.L('👑 {name} got away. He\'ll be back tomorrow.', { name: G.BOSSES[ev.bossId].name })); S.carryBoss = ev.bossId; S.nation.trust -= 3; }
+        else if (!ev.spawned) { notes.push(G.L('👑 You skipped {name}. He\'ll be back tomorrow.', { name: G.BOSSES[ev.bossId].name })); S.carryBoss = ev.bossId; }
+      } else if (ev.type === 'raid') { notes.push(G.L('📈 The market raid went unchecked — vendors raised prices.')); S.nation.costIndex += 0.02; }
+      else if (ev.type === 'goons') { notes.push(G.L('📢 The hired goons scared shoppers away.')); S.nation.trust -= 2; }
+      else if (ev.type === 'ghosts') { notes.push(G.L('👻 Ghost workers collected another day\'s pay.')); S.nation.treasury -= 0.5; }
+      else if (ev.type === 'sharks') { notes.push(G.L('📱 The loan sharks kept texting everyone\'s mothers.')); }
     }
     Sim.clampAll(S);
     G.UI.fadeOut(() => {
@@ -351,11 +351,11 @@
     if (S.mode === 'boss') { setTimeout(() => G.UI.showBossRetry(), 1300); return; }
     if (S.mode === 'defence') {
       if (S.def) S.def.stability = Math.max(0, S.def.stability - 6);
-      setTimeout(() => { const p = S.player; p.hp = p.maxHp; p.state = 'idle'; p.tilt = 0; p.down = false; p.inv = 2.5; p.x = LOC.cross[0] - 1.5; p.y = LOC.cross[1] + 2.5; Game.camSnap = true; G.UI.toast('Back on your feet! While you were down the goons ran riot (stability −6).', 'bad', 4); }, 1800);
+      setTimeout(() => { const p = S.player; p.hp = p.maxHp; p.state = 'idle'; p.tilt = 0; p.down = false; p.inv = 2.5; p.x = LOC.cross[0] - 1.5; p.y = LOC.cross[1] + 2.5; Game.camSnap = true; G.UI.toast(G.L('Back on your feet! While you were down the goons ran riot (stability −6).'), 'bad', 4); }, 1800);
       return;
     }
     if (S.mode === 'rescue') {
-      setTimeout(() => { const p = S.player; p.hp = p.maxHp; p.state = 'idle'; p.tilt = 0; p.down = false; p.inv = 2; p.x = 21.5; p.y = 24.5; Game.camSnap = true; G.UI.toast('Back on your feet! Youths still need you.', 'info', 3); }, 1800);
+      setTimeout(() => { const p = S.player; p.hp = p.maxHp; p.state = 'idle'; p.tilt = 0; p.down = false; p.inv = 2; p.x = 21.5; p.y = 24.5; Game.camSnap = true; G.UI.toast(G.L('Back on your feet! Youths still need you.'), 'info', 3); }, 1800);
       return;
     }
     setTimeout(() => {
@@ -363,16 +363,16 @@
       const fee = G.HOSP_FEES[h.fee];
       const pick = Math.round(hh.wallet * 0.1);
       hh.wallet -= pick;
-      let msg = '🏥 Knocked out! Someone carried you to Mtaa Hospital.';
-      if (pick > 0) msg += ' (−Sh ' + pick + ' "lost" while you were out.)';
-      if (h.staff < 25) msg += ' Nurses on strike — you patched yourself up.';
-      else if (fee) { if (hh.wallet >= fee) { hh.wallet -= fee; msg += ' Fee: Sh ' + fee + '.'; } else { hh.debt += fee; msg += ' You couldn\'t pay the Sh ' + fee + ' fee — Haraka Loans "helped".'; } }
+      let msg = G.L('🏥 Knocked out! Someone carried you to Mtaa Hospital.');
+      if (pick > 0) msg += ' ' + G.L('(−Sh {n} "lost" while you were out.)', { n: pick });
+      if (h.staff < 25) msg += ' ' + G.L('Nurses on strike — you patched yourself up.');
+      else if (fee) { if (hh.wallet >= fee) { hh.wallet -= fee; msg += ' ' + G.L('Fee: Sh {fee}.', { fee }); } else { hh.debt += fee; msg += ' ' + G.L('You couldn\'t pay the Sh {fee} fee — Haraka Loans "helped".', { fee }); } }
       const heal = h.staff < 25 ? 0.35 : 0.35 + h.quality / 160;
       p.hp = Math.round(p.maxHp * heal); p.state = 'idle'; p.tilt = 0; p.down = false; p.inv = 2;
       const d = W.buildings.find((b) => b.id === 'hospital').door;
       p.x = d[0] + 0.5; p.y = d[1] + 0.8; Game.camSnap = true;
       S.time = Math.min(S.dayLen - 5, S.time + 15);
-      G.UI.toast(msg + ' Healed to ' + Math.round(heal * 100) + '% (hospital quality ' + Math.round(h.quality) + ').', 'bad', 7);
+      G.UI.toast(msg + ' ' + G.L('Healed to {pct}% (hospital quality {q}).', { pct: Math.round(heal * 100), q: Math.round(h.quality) }), 'bad', 7);
       Game.unlock('health');
     }, 1600);
   };
@@ -404,7 +404,7 @@
     S.stats.bosses++;
     S.boss = null;
     FX.shake = 18;
-    FX.text(e.x, e.y, 3, 'DEFEATED!', '#f1c40f', 34, { life: 2, max: 2 });
+    FX.text(e.x, e.y, 3, G.L('DEFEATED!'), '#f1c40f', 34, { life: 2, max: 2 });
     G.sfx('good');
     S.enemies.forEach((o) => { if (!o.dead && (o.type === 'goon' || o.type === 'commission' || o.type === 'ghost')) { o.dead = true; o.deadT = 0; FX.burst(o.x, o.y, 1, 6, ['#fff'], 2); } });
     if (S.mode === 'campaign') { S.nation.trust += 5; S.nation.corruption -= 3; Sim.clampAll(S); }
@@ -453,10 +453,10 @@
   };
 
   const QUIPS = {
-    tumbo: ['Vote for me and I will... vote for me!', 'Development is COMING!™', 'I have donated 1,000 wheelbarrows!', 'Who is this mwananchi?!'],
-    tenda: ['Invoice attached!', 'That road? It\'s... spiritual.', 'My cousin approved it.', 'Prices are "market rate"'],
-    sijui: ['Not my docket!', 'We have formed a committee.', 'I was on leave.', 'Ask the other ministry.'],
-    kiti: ['The chair is mine!', 'Term limits are a suggestion.', 'I am the system!', 'Elections? Postponed!'],
+    tumbo: [G.L('Vote for me and I will... vote for me!'), G.L('Development is COMING!™'), G.L('I have donated 1,000 wheelbarrows!'), G.L('Who is this mwananchi?!')],
+    tenda: [G.L('Invoice attached!'), G.L('That road? It\'s... spiritual.'), G.L('My cousin approved it.'), G.L('Prices are "market rate"')],
+    sijui: [G.L('Not my docket!'), G.L('We have formed a committee.'), G.L('I was on leave.'), G.L('Ask the other ministry.')],
+    kiti: [G.L('The chair is mine!'), G.L('Term limits are a suggestion.'), G.L('I am the system!'), G.L('Elections? Postponed!')],
   };
 
   const BOSS_AI = {
@@ -464,9 +464,9 @@
       keep: 2.2,
       choose(e, S, dP, en) {
         const r = Math.random();
-        if (aliveCount(S, 'goon') < 2 && r < 0.3) { e.state = 'handout'; e.st = 0.7; G.say(e, 'Hired crowd, ASSEMBLE!', 1.6); }
-        else if (dP > 3 || r < 0.55) { e.state = 'bumpWind'; e.st = 0.7; e.dir = Math.atan2(S.player.y - e.y, S.player.x - e.x); G.say(e, 'BELLY OF DEVELOPMENT!', 1.4); FX.mark(e.x + Math.cos(e.dir) * 2.5, e.y + Math.sin(e.dir) * 2.5, 1.2, 0.7); }
-        else { e.state = 'promise'; e.st = 0.45; G.say(e, 'I PROMISE YOU...', 1.2); }
+        if (aliveCount(S, 'goon') < 2 && r < 0.3) { e.state = 'handout'; e.st = 0.7; G.say(e, G.L('Hired crowd, ASSEMBLE!'), 1.6); }
+        else if (dP > 3 || r < 0.55) { e.state = 'bumpWind'; e.st = 0.7; e.dir = Math.atan2(S.player.y - e.y, S.player.x - e.x); G.say(e, G.L('BELLY OF DEVELOPMENT!'), 1.4); FX.mark(e.x + Math.cos(e.dir) * 2.5, e.y + Math.sin(e.dir) * 2.5, 1.2, 0.7); }
+        else { e.state = 'promise'; e.st = 0.45; G.say(e, G.L('I PROMISE YOU...'), 1.2); }
       },
       run(e, S, dt, dP, toP, en) {
         G.walkPose(e, dt, false);
@@ -495,7 +495,7 @@
             for (let i = 0; i < 2; i++) {
               const tx = S.player.x + G.rand(-2.5, 2.5), ty = S.player.y + G.rand(-2.5, 2.5);
               const a = Math.atan2(ty - e.y, tx - e.x), d = Math.hypot(tx - e.x, ty - e.y);
-              G.shoot(S, e, a, 'cash', { spd: d / 0.8, life: 1.0, land: 0.2, dmg: 0, onLand: (pr) => { const m = addMinion(S, 'goon', pr.x, pr.y); G.say(m, 'Sh 200? I\'m in!', 1.5); } });
+              G.shoot(S, e, a, 'cash', { spd: d / 0.8, life: 1.0, land: 0.2, dmg: 0, onLand: (pr) => { const m = addMinion(S, 'goon', pr.x, pr.y); G.say(m, G.L('Sh 200? I\'m in!'), 1.5); } });
             }
             e.state = 'rec'; e.st = 0.6;
           }
@@ -508,8 +508,8 @@
       keep: 3.5,
       choose(e, S, dP, en) {
         const r = Math.random();
-        if (r < 0.4) { e.state = 'invoice'; e.st = 0.45; e.shots = en ? 3 : 2; G.say(e, 'Please find attached invoice', 1.4); }
-        else if (r < 0.65 && S.barricades.length < 6) { e.state = 'road'; e.st = 0.6; G.say(e, 'GHOST ROAD: 100% paid, 0% built!', 2); }
+        if (r < 0.4) { e.state = 'invoice'; e.st = 0.45; e.shots = en ? 3 : 2; G.say(e, G.L('Please find attached invoice'), 1.4); }
+        else if (r < 0.65 && S.barricades.length < 6) { e.state = 'road'; e.st = 0.6; G.say(e, G.L('GHOST ROAD: 100% paid, 0% built!'), 2); }
         else { e.state = 'vanish'; e.st = 0.35; G.say(e, 'Kitu kidogo...', 1.2); }
       },
       run(e, S, dt, dP, toP, en) {
@@ -562,8 +562,8 @@
       keep: 2.6,
       choose(e, S, dP, en) {
         const r = Math.random();
-        if (aliveCount(S, 'commission') < 2 && r < 0.35) { e.state = 'commission'; e.st = 0.7; G.say(e, 'I hereby form a COMMISSION OF INQUIRY!', 2); }
-        else if (r < 0.7) { e.state = 'presser'; e.st = 0.85; G.say(e, 'PRESS CONFERENCE!', 1.4); FX.mark(e.x, e.y, 3.2, 0.85, 'rgba(241,196,15,'); }
+        if (aliveCount(S, 'commission') < 2 && r < 0.35) { e.state = 'commission'; e.st = 0.7; G.say(e, G.L('I hereby form a COMMISSION OF INQUIRY!'), 2); }
+        else if (r < 0.7) { e.state = 'presser'; e.st = 0.85; G.say(e, G.L('PRESS CONFERENCE!'), 1.4); FX.mark(e.x, e.y, 3.2, 0.85, 'rgba(241,196,15,'); }
         else if (dP < 2.4) { e.state = 'slap'; e.st = 0.45; }
         else { e.state = 'idle'; e.atkCd = 0.6; }
       },
@@ -571,7 +571,7 @@
         G.walkPose(e, dt, false);
         if (e.state === 'commission') {
           e.pose.aL = -2.7; e.pose.aR = -2.7;
-          if (e.st <= 0) { for (let i = 0; i < (en ? 3 : 2); i++) { const m = addMinion(S, 'commission', e.x + G.rand(-2, 2), e.y + G.rand(-2, 2)); G.say(m, 'We shall look into it', 1.6); } Game.unlock('commissions'); e.state = 'rec'; e.st = 0.5; }
+          if (e.st <= 0) { for (let i = 0; i < (en ? 3 : 2); i++) { const m = addMinion(S, 'commission', e.x + G.rand(-2, 2), e.y + G.rand(-2, 2)); G.say(m, G.L('We shall look into it'), 1.6); } Game.unlock('commissions'); e.state = 'rec'; e.st = 0.5; }
           return;
         }
         if (e.state === 'presser') {
@@ -591,10 +591,10 @@
       keep: 2.4,
       choose(e, S, dP, en) {
         const r = Math.random();
-        if (e.hp < e.maxHp * 0.7 && (e.extends || 0) < 3 && r < 0.3) { e.state = 'extend'; e.st = 3.0; e.chHits = 0; e.extends = (e.extends || 0) + 1; G.say(e, 'TERM EXTENSION IN PROGRESS...', 3); G.UI.toast('⚠️ Mzee Kiti is extending his term! Hit him 3 times to send it to court!', 'warn', 3); }
-        else if (r < 0.5) { e.state = 'jump'; e.st = 0.9; e.from = [e.x, e.y]; e.to = [S.player.x, S.player.y]; e.markRef = FX.mark(S.player.x, S.player.y, 2.2, 0.9); G.say(e, 'THE CHAIR DESCENDS!', 1.2); }
-        else if (r < 0.7 && aliveCount(S, 'ghost') + aliveCount(S, 'goon') < 4) { e.state = 'summon'; e.st = 0.7; G.say(e, 'SYSTEM, ARISE!', 1.5); }
-        else { e.state = 'spin'; e.st = 1.6; e.tick = 0; G.say(e, 'Musical chairs!', 1.2); }
+        if (e.hp < e.maxHp * 0.7 && (e.extends || 0) < 3 && r < 0.3) { e.state = 'extend'; e.st = 3.0; e.chHits = 0; e.extends = (e.extends || 0) + 1; G.say(e, G.L('TERM EXTENSION IN PROGRESS...'), 3); G.UI.toast(G.L('⚠️ Mzee Kiti is extending his term! Hit him 3 times to send it to court!'), 'warn', 3); }
+        else if (r < 0.5) { e.state = 'jump'; e.st = 0.9; e.from = [e.x, e.y]; e.to = [S.player.x, S.player.y]; e.markRef = FX.mark(S.player.x, S.player.y, 2.2, 0.9); G.say(e, G.L('THE CHAIR DESCENDS!'), 1.2); }
+        else if (r < 0.7 && aliveCount(S, 'ghost') + aliveCount(S, 'goon') < 4) { e.state = 'summon'; e.st = 0.7; G.say(e, G.L('SYSTEM, ARISE!'), 1.5); }
+        else { e.state = 'spin'; e.st = 1.6; e.tick = 0; G.say(e, G.L('Musical chairs!'), 1.2); }
       },
       run(e, S, dt, dP, toP, en) {
         G.walkPose(e, dt, false);
@@ -615,8 +615,8 @@
         if (e.state === 'extend') {
           e.pose.aL = -3; e.pose.aR = -3; e.pose.sL = 0.6; e.pose.sR = -0.6;
           e.healT = (e.healT || 0) + dt;
-          if (e.healT > 0.3) { e.healT = 0; const h = Math.round(e.maxHp * 0.03); e.hp = Math.min(e.maxHp, e.hp + h); FX.text(e.x, e.y, 3.2, '+' + h + ' TERM', '#2ecc71', 14); }
-          if (e.st <= 0) { e.state = 'rec'; e.st = 0.4; G.say(e, 'Another 5 years!', 2); }
+          if (e.healT > 0.3) { e.healT = 0; const h = Math.round(e.maxHp * 0.03); e.hp = Math.min(e.maxHp, e.hp + h); FX.text(e.x, e.y, 3.2, G.L('+{h} TERM', { h }), '#2ecc71', 14); }
+          if (e.st <= 0) { e.state = 'rec'; e.st = 0.4; G.say(e, G.L('Another 5 years!'), 2); }
           return;
         }
         if (e.state === 'summon') {
@@ -648,7 +648,7 @@
         FX.burst(e.x, e.y, 1, 12, ['#95a5a6', '#fff'], 3);
         const [nx, ny] = Game.freeSpot(e.arena[0] + G.rand(-4, 4), e.arena[1] + G.rand(-3, 3), 1);
         e.x = nx; e.y = ny; e.state = 'rec'; e.st = 0.6;
-        FX.text(e.x, e.y, 3.2, 'NOT MY DOCKET!', '#f39c12', 22, { life: 1.4, max: 1.4 });
+        FX.text(e.x, e.y, 3.2, G.L('NOT MY DOCKET!'), '#f39c12', 22, { life: 1.4, max: 1.4 });
         G.sfx('dodge');
       }
     }
@@ -656,7 +656,7 @@
       e.chHits = (e.chHits || 0) + 1;
       if (e.chHits >= 3) {
         e.state = 'stunned'; e.st = 1.8;
-        FX.text(e.x, e.y, 3.4, 'COURT: UNCONSTITUTIONAL!', '#2ecc71', 22, { life: 1.6, max: 1.6 });
+        FX.text(e.x, e.y, 3.4, G.L('COURT: UNCONSTITUTIONAL!'), '#2ecc71', 22, { life: 1.6, max: 1.6 });
         G.sfx('good'); FX.shake = 10;
       }
     }
@@ -666,15 +666,15 @@
   // BOSS RUSH — Political Showdown
   // =====================================================================
   const REFORMS = [
-    { icon: '🔍', name: 'Fund the Auditor-General', desc: 'Corruption −15 → bosses\' Impunity armour drops.', fx: (S) => { S.nation.corruption -= 15; } },
-    { icon: '🌐', name: 'Open Contracting Portal', desc: 'Publish every tender. Impunity −8%, corruption −5.', fx: (S) => { S.nation.policies.openContracting = true; S.nation.corruption -= 5; } },
-    { icon: '🏠', name: 'Lifestyle Audits', desc: 'Big houses on small salaries get questions. Impunity −6%, corruption −6.', fx: (S) => { S.nation.policies.lifestyleAudit = true; S.nation.corruption -= 6; } },
-    { icon: '📰', name: 'Free Press Act', desc: 'Journalists dig deeper: minions drop EVIDENCE twice as often.', fx: (S) => { S.evidenceMul *= 2; } },
-    { icon: '🏥', name: 'Universal Health Cover', desc: '+35 max HP and a full heal.', fx: (S) => { S.bonusHp += 35; S.player.maxHp = Sim.playerMaxHp(S); S.player.hp = S.player.maxHp; } },
-    { icon: '📚', name: 'Civic Education', desc: 'An informed public: HOPE fills 50% faster.', fx: (S) => { S.hopeMul *= 1.5; } },
-    { icon: '📣', name: 'Whistleblower Protection', desc: 'Insiders speak up. Impunity −4%, corruption −6.', fx: (S) => { S.nation.policies.whistleblower = true; S.nation.corruption -= 6; } },
-    { icon: '🧰', name: 'Youth Jobs Programme', desc: 'Fewer desperate youths for hire: minions hit 25% softer.', fx: (S) => { S.enemyDmgMul *= 0.75; } },
-    { icon: '⚖️', name: 'Independent Courts', desc: 'Justice with teeth: your hits +20%.', fx: (S) => { S.dmgMul *= 1.2; } },
+    { icon: '🔍', name: G.L('Fund the Auditor-General'), desc: G.L('Corruption −15 → bosses\' Impunity armour drops.'), fx: (S) => { S.nation.corruption -= 15; } },
+    { icon: '🌐', name: G.L('Open Contracting Portal'), desc: G.L('Publish every tender. Impunity −8%, corruption −5.'), fx: (S) => { S.nation.policies.openContracting = true; S.nation.corruption -= 5; } },
+    { icon: '🏠', name: G.L('Lifestyle Audits'), desc: G.L('Big houses on small salaries get questions. Impunity −6%, corruption −6.'), fx: (S) => { S.nation.policies.lifestyleAudit = true; S.nation.corruption -= 6; } },
+    { icon: '📰', name: G.L('Free Press Act'), desc: G.L('Journalists dig deeper: minions drop EVIDENCE twice as often.'), fx: (S) => { S.evidenceMul *= 2; } },
+    { icon: '🏥', name: G.L('Universal Health Cover'), desc: G.L('+35 max HP and a full heal.'), fx: (S) => { S.bonusHp += 35; S.player.maxHp = Sim.playerMaxHp(S); S.player.hp = S.player.maxHp; } },
+    { icon: '📚', name: G.L('Civic Education'), desc: G.L('An informed public: HOPE fills 50% faster.'), fx: (S) => { S.hopeMul *= 1.5; } },
+    { icon: '📣', name: G.L('Whistleblower Protection'), desc: G.L('Insiders speak up. Impunity −4%, corruption −6.'), fx: (S) => { S.nation.policies.whistleblower = true; S.nation.corruption -= 6; } },
+    { icon: '🧰', name: G.L('Youth Jobs Programme'), desc: G.L('Fewer desperate youths for hire: minions hit 25% softer.'), fx: (S) => { S.enemyDmgMul *= 0.75; } },
+    { icon: '⚖️', name: G.L('Independent Courts'), desc: G.L('Justice with teeth: your hits +20%.'), fx: (S) => { S.dmgMul *= 1.2; } },
   ];
   Game.bossRushStart = function () {
     const S = G.S;
@@ -730,14 +730,14 @@
     const S = G.S;
     S.wave++;
     const w = S.wave;
-    const ev = { id: 'wave', type: 'recruit', title: 'Wave ' + w + ': Recruitment Drive', icon: '🛂', desc: 'Stop the agents. Warn the youths (E).', x: LOC.stage[0], y: LOC.stage[1], state: 'active', enemies: [], queue: [], youths: 0 };
+    const ev = { id: 'wave', type: 'recruit', title: G.L('Wave {w}: Recruitment Drive', { w }), icon: '🛂', desc: G.L('Stop the agents. Warn the youths (E).'), x: LOC.stage[0], y: LOC.stage[1], state: 'active', enemies: [], queue: [], youths: 0 };
     const ny = 3 + w, nr = 1 + Math.floor(w / 2);
     for (let i = 0; i < ny; i++) ev.queue.push({ at: S.time + 1 + i * Math.max(1.4, 2.8 - w * 0.15), kind: 'youth' });
     for (let i = 0; i < nr; i++) ev.queue.push({ at: S.time + 2 + i * 3.5, kind: 'rec' });
     if (w >= 3) for (let i = 0; i < Math.floor((w - 1) / 2); i++) Game.spawnEnemy('goon', 19 + i, 21, ev).aggro = true;
     S.events = [ev];
     G.sfx('alert');
-    G.UI.toast('🛂 Wave ' + w + ' — ' + ny + ' youths heading to the stage, ' + nr + ' agent(s) waiting.', 'warn', 4);
+    G.UI.toast(G.L('🛂 Wave {w} — {ny} youths heading to the stage, agents waiting: {nr}.', { w, ny, nr }), 'warn', 4);
     S.onYouthLost = () => { if (S.stats.lost >= S.maxLost && !S.over) { S.over = true; setTimeout(() => G.UI.showRescueOver(S), 1200); } };
   };
   Game.rescueUpdate = function () {
@@ -746,7 +746,7 @@
     if (ev && ev.state === 'done' && !S.over && !S.betweenWaves) {
       S.betweenWaves = true;
       setTimeout(() => {
-        G.UI.showQuiz(S, 'Between waves: spot the red flags in this job ad to raise public awareness.', (score) => {
+        G.UI.showQuiz(S, G.L('Between waves: spot the red flags in this job ad to raise public awareness.'), (score) => {
           S.betweenWaves = false;
           S.nation.awareness = G.clamp(S.nation.awareness + score * 6, 0, 100);
           S.recruiterSpeedMul = Math.max(0.6, 1 - S.nation.awareness / 200);
@@ -763,24 +763,24 @@
   const DEF_WAVES = 8;
   Game.DEF_WAVES = DEF_WAVES;
   const DEF_BLDGS = ['ministry', 'hospital', 'school', 'home', 'shop'];
-  const DEF_LABEL = { shop: ['💇', 'Salon & Cyber'] };
+  const DEF_LABEL = { shop: ['💇', G.L('Salon & Cyber')] };
   const DEF_BOSS = { 4: 'tumbo', 8: 'kiti' };
   const SPONSORS = ['tumbo', 'tenda', 'sijui', 'kiti'];
-  const ENTRIES = [[0.9, 15.5, 'west road'], [31.1, 16.5, 'east road'], [15.5, 0.9, 'north road'], [16.5, 31.1, 'south road']];
+  const ENTRIES = [[0.9, 15.5, G.L('west road')], [31.1, 16.5, G.L('east road')], [15.5, 0.9, G.L('north road')], [16.5, 31.1, G.L('south road')]];
   Game.FORTIFY = [
-    { icon: '🧯', name: 'Fire points', cost: 400, desc: 'Fires here spread half as fast and slowly die out on their own.' },
-    { icon: '🧱', name: 'Wall & gate', cost: 550, desc: 'Arsonists take twice as long to light it; vandals do half damage.' },
-    { icon: '💡', name: 'Lights & CCTV', cost: 450, desc: 'Raiders working here are 40% slower.' },
+    { icon: '🧯', name: G.L('Fire points'), cost: 400, desc: G.L('Fires here spread half as fast and slowly die out on their own.') },
+    { icon: '🧱', name: G.L('Wall & gate'), cost: 550, desc: G.L('Arsonists take twice as long to light it; vandals do half damage.') },
+    { icon: '💡', name: G.L('Lights & CCTV'), cost: 450, desc: G.L('Raiders working here are 40% slower.') },
   ];
   Game.DEF_POLICIES = [
-    { id: 'trace', icon: '🔍', name: 'Trace the money', cost: 900, codex: 'oversight', desc: 'Audit who pays the gangs. Swarms 15% smaller; politicians\' Impunity armour drops.', fx: (S) => { S.def.mods.swarm *= 0.85; S.nation.corruption -= 12; } },
-    { id: 'police', icon: '👮', name: 'Community policing', cost: 700, desc: 'Officers who know the mtaa. Goons hit 25% softer.', fx: (S) => { S.enemyDmgMul *= 0.75; } },
-    { id: 'fire', icon: '🚒', name: 'Fund the fire service', cost: 800, desc: 'Every fire spreads 40% slower and does less damage.', fx: (S) => { S.def.mods.fire *= 0.6; } },
-    { id: 'jobs', icon: '🧰', name: 'Youth jobs programme', cost: 1000, codex: 'handouts', desc: 'Fewer idle youths for hire. Swarms 25% smaller.', fx: (S) => { S.def.mods.swarm *= 0.75; } },
-    { id: 'prosecute', icon: '⚖️', name: 'Prosecute the sponsors', cost: 1200, codex: 'impunity', desc: 'Charge the politicians, not just the foot soldiers. Half as many arsonists; Impunity armour drops.', fx: (S) => { S.def.mods.arson *= 0.5; S.nation.corruption -= 10; } },
-    { id: 'peace', icon: '🕊️', name: 'Peace committees', cost: 600, desc: 'Elders, youth and traders talk early. Stability +12 now and +3 more after every swarm.', fx: (S) => { S.def.stability += 12; S.def.mods.stabBonus += 3; } },
-    { id: 'factcheck', icon: '📻', name: 'Fact-check the rumours', cost: 500, desc: 'Fewer people fall for paid rumours. Goons move 15% slower.', fx: (S) => { S.enemySpeedMul = (S.enemySpeedMul || 1) * 0.85; } },
-    { id: 'uhc', icon: '🏥', name: 'Health cover for all', cost: 700, codex: 'health', desc: '+30 max HP and a full heal.', fx: (S) => { S.bonusHp += 30; S.player.maxHp = Sim.playerMaxHp(S); S.player.hp = S.player.maxHp; } },
+    { id: 'trace', icon: '🔍', name: G.L('Trace the money'), cost: 900, codex: 'oversight', desc: G.L('Audit who pays the gangs. Swarms 15% smaller; politicians\' Impunity armour drops.'), fx: (S) => { S.def.mods.swarm *= 0.85; S.nation.corruption -= 12; } },
+    { id: 'police', icon: '👮', name: G.L('Community policing'), cost: 700, desc: G.L('Officers who know the mtaa. Goons hit 25% softer.'), fx: (S) => { S.enemyDmgMul *= 0.75; } },
+    { id: 'fire', icon: '🚒', name: G.L('Fund the fire service'), cost: 800, desc: G.L('Every fire spreads 40% slower and does less damage.'), fx: (S) => { S.def.mods.fire *= 0.6; } },
+    { id: 'jobs', icon: '🧰', name: G.L('Youth jobs programme'), cost: 1000, codex: 'handouts', desc: G.L('Fewer idle youths for hire. Swarms 25% smaller.'), fx: (S) => { S.def.mods.swarm *= 0.75; } },
+    { id: 'prosecute', icon: '⚖️', name: G.L('Prosecute the sponsors'), cost: 1200, codex: 'impunity', desc: G.L('Charge the politicians, not just the foot soldiers. Half as many arsonists; Impunity armour drops.'), fx: (S) => { S.def.mods.arson *= 0.5; S.nation.corruption -= 10; } },
+    { id: 'peace', icon: '🕊️', name: G.L('Peace committees'), cost: 600, desc: G.L('Elders, youth and traders talk early. Stability +12 now and +3 more after every swarm.'), fx: (S) => { S.def.stability += 12; S.def.mods.stabBonus += 3; } },
+    { id: 'factcheck', icon: '📻', name: G.L('Fact-check the rumours'), cost: 500, desc: G.L('Fewer people fall for paid rumours. Goons move 15% slower.'), fx: (S) => { S.enemySpeedMul = (S.enemySpeedMul || 1) * 0.85; } },
+    { id: 'uhc', icon: '🏥', name: G.L('Health cover for all'), cost: 700, codex: 'health', desc: G.L('+30 max HP and a full heal.'), fx: (S) => { S.bonusHp += 30; S.player.maxHp = Sim.playerMaxHp(S); S.player.hp = S.player.maxHp; } },
   ];
 
   Game.defenceStart = function () {
@@ -827,7 +827,7 @@
     }
     D.active = true;
     G.sfx('alert');
-    G.UI.toast('📢 Swarm ' + w + '/' + DEF_WAVES + ': ' + sponsor.name + ' paid ' + units.length + ' goons to cause chaos!', 'warn', 5);
+    G.UI.toast(G.L('📢 Swarm {w}/{n}: {name} paid {goons} goons to cause chaos!', { w, n: DEF_WAVES, name: sponsor.name, goons: units.length }), 'warn', 5);
   };
 
   function rectDist(p, b) {
@@ -877,7 +877,7 @@
       e.pose.aR = -2.4 + Math.sin(S.t * 20) * 0.2; e.expr = 'grin';
       if (e.workT >= 2.0 * (b.tier >= 2 ? 2 : 1)) {
         e.workT = 0; Game.ignite(b, 0.3);
-        G.say(e, G.pick(['Done! Pay me!', 'Next building!', 'Burn it all!']), 1.6);
+        G.say(e, G.pick([G.L('Done! Pay me!'), G.L('Next building!'), G.L('Burn it all!')]), 1.6);
         e.target = null;
       }
     } else {
@@ -894,7 +894,7 @@
     b.fire = Math.max(b.fire, amt);
     D.stability -= 2;
     FX.burst(b.x + b.w / 2, b.y + b.h, b.ht0 * 0.6, 10, ['#e67e22', '#f1c40f', '#e74c3c'], 3);
-    if (!was) { G.sfx('alert'); G.UI.toast('🔥 ' + b.defName + ' is on fire! Get close and press E to put it out.', 'bad', 4); }
+    if (!was) { G.sfx('alert'); G.UI.toast(G.L('🔥 {name} is on fire! Get close and press E to put it out.', { name: b.defName }), 'bad', 4); }
     Game.unlock('unrest');
   };
   Game.damageBuilding = function (b, amt, by) {
@@ -914,7 +914,7 @@
     FX.shake = 14;
     FX.burst(b.x + b.w / 2, b.y + b.h / 2, 1, 26, ['#2d3436', '#636e72', '#e67e22'], 5);
     G.sfx('bad');
-    G.UI.toast('💀 ' + b.defName + ' has been destroyed. Stability −12.', 'bad', 5);
+    G.UI.toast(G.L('💀 {name} has been destroyed. Stability −12.', { name: b.defName }), 'bad', 5);
     S.enemies.forEach((e) => { if (e.target === b) e.target = null; });
   };
   Game.douse = function (b) {
@@ -922,9 +922,9 @@
     b.fire = Math.max(0, b.fire - 0.34);
     const fx = G.clamp(p.x, b.x, b.x + b.w), fy = G.clamp(p.y, b.y, b.y + b.h);
     FX.burst(fx, fy, 1.4, 14, ['#74b9ff', '#dff9fb', '#0984e3'], 3);
-    G.say(p, G.pick(['Maji! Maji!', 'Pass the bucket!', 'Not today!']), 1.2);
+    G.say(p, G.pick(['Maji! Maji!', G.L('Pass the bucket!'), G.L('Not today!')]), 1.2);
     G.sfx('heal');
-    if (b.fire <= 0) { D.doused++; p.hope = Math.min(100, p.hope + 8); G.UI.toast('💧 Fire out at ' + b.defName + '!', 'good', 3); }
+    if (b.fire <= 0) { D.doused++; p.hope = Math.min(100, p.hope + 8); G.UI.toast(G.L('💧 Fire out at {name}!', { name: b.defName }), 'good', 3); }
   };
 
   Game.defenceUpdate = function (dt) {
@@ -934,7 +934,7 @@
       if (S.time < q.at) return true;
       const e = Game.spawnEnemy(q.type, q.ent[0], q.ent[1], null);
       if (q.type === 'goon') { e.aggro = true; e.aggroR = 99; }
-      if (q.first) G.UI.toast('⚠️ Goons pouring in from the ' + q.ent[2] + '!', 'warn', 3);
+      if (q.first) G.UI.toast(G.L('⚠️ Goons pouring in from the {road}!', { road: q.ent[2] }), 'warn', 3);
       return false;
     });
     if (!D.queue.length) for (const ev of S.events) if (ev.type === 'boss' && ev.state === 'active' && !ev.spawned) Game.spawnBoss(ev);
@@ -946,7 +946,7 @@
         if (fp) b.fire -= dt * 0.03;
         b.hp -= dt * b.fire * 5 * D.mods.fire;
         D.stability -= dt * b.fire * 0.3;
-        if (b.fire <= 0) { b.fire = 0; G.UI.toast('🧯 The fire points put out the blaze at ' + b.defName + '.', 'good', 3); }
+        if (b.fire <= 0) { b.fire = 0; G.UI.toast(G.L('🧯 The fire points put out the blaze at {name}.', { name: b.defName }), 'good', 3); }
       }
       if (b.hp <= 0) Game.ruinBuilding(b);
     }
@@ -972,7 +972,7 @@
     p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
     p.hope = Math.min(100, p.hope + 15);
     G.sfx('good');
-    G.UI.toast('✅ Swarm ' + D.wave + ' beaten! +Sh ' + D.lastPay + (fires ? ' · neighbours put out the last fires' : ''), 'good', 4);
+    G.UI.toast(G.L('✅ Swarm {w} beaten! +Sh {pay}', { w: D.wave, pay: D.lastPay }) + (fires ? G.L(' · neighbours put out the last fires') : ''), 'good', 4);
     Game.unlock('unrest');
     if (D.wave >= DEF_WAVES) { D.over = true; setTimeout(() => { if (G.S === S) G.UI.showDefenceOver(S, true); }, 1500); return; }
     D.offer = G.shuffle(Game.DEF_POLICIES.filter((x) => !D.passed.includes(x.id))).slice(0, 3);
@@ -1066,29 +1066,29 @@
     // youths to warn
     let best = null, bd = 1.6;
     for (const y of S.youths) {
-      if ((y.state === 'walk' || y.state === 'wait') && !y.wander) { const d = G.dist(p, y); if (d < bd) { bd = d; best = { type: 'youth', y, label: 'Warn ' + y.name + ' about fake-job red flags' }; } }
+      if ((y.state === 'walk' || y.state === 'wait') && !y.wander) { const d = G.dist(p, y); if (d < bd) { bd = d; best = { type: 'youth', y, label: G.L('Warn {name} about fake-job red flags', { name: y.name }) }; } }
     }
     if (best) return best;
     if (S.mode === 'defence' && S.def) {
       let fb = null, fd = 1.9;
       for (const b of S.def.bldgs) if (b.fire > 0 && !b.ruined) { const d = rectDist(p, b); if (d < fd) { fd = d; fb = b; } }
-      return fb ? { type: 'douse', b: fb, label: 'Put out the fire (' + Math.round(fb.fire * 100) + '%)' } : null;
+      return fb ? { type: 'douse', b: fb, label: G.L('Put out the fire ({pct}%)', { pct: Math.round(fb.fire * 100) }) } : null;
     }
     if (S.mode !== 'campaign') return null;
     for (const b of W.buildings) {
       if (!b.door || b.deco || b.noInteract) continue;
       const dx = b.door[0] + 0.5 - p.x, dy = b.door[1] + 0.5 - p.y;
-      if (dx * dx + dy * dy < 1.0) return { type: 'building', id: b.id, label: 'Enter ' + b.name };
+      if (dx * dx + dy * dy < 1.0) return { type: 'building', id: b.id, label: G.L('Enter {name}', { name: b.name }) };
     }
     const m = W.INTERACT.market;
-    if (Math.hypot(m.x - p.x, m.y - p.y) < 1.2) return { type: 'building', id: 'market', label: 'Shop at ' + m.name };
+    if (Math.hypot(m.x - p.x, m.y - p.y) < 1.2) return { type: 'building', id: 'market', label: G.L('Shop at {name}', { name: m.name }) };
     return null;
   };
   Game.interact = function (it) {
     const S = G.S;
     if (it.type === 'youth') {
       const y = it.y;
-      G.say(S.player, G.pick(['Upfront fee? No contract? That\'s a trap!', 'Check if the agency is licensed first!', 'Never hand over your passport!']), 2.4);
+      G.say(S.player, G.pick([G.L('Upfront fee? No contract? That\'s a trap!'), G.L('Check if the agency is licensed first!'), G.L('Never hand over your passport!')]), 2.4);
       G.freeYouth(y, S, 'aware');
       S.nation.awareness = Math.min(100, S.nation.awareness + 1.5);
       Game.unlock('trafficking');
@@ -1229,7 +1229,7 @@
         ctx.fillStyle = 'rgba(230,126,34,0.9)'; ctx.beginPath(); ctx.arc(s[0], s[1], 6 * z * fl, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f9ca24'; ctx.beginPath(); ctx.arc(s[0], s[1] + 1, 3 * z * fl, 0, Math.PI * 2); ctx.fill();
       }
-      if (e.carrying) { const s = G.w2s(e.x, e.y, 2.9); ctx.font = '700 ' + Math.round(12 * v.zoom) + 'px Fredoka, sans-serif'; ctx.fillStyle = '#e74c3c'; ctx.fillText('⚠ HIT HIM TO FREE ' + e.carrying.name.toUpperCase(), s[0], s[1]); }
+      if (e.carrying) { const s = G.w2s(e.x, e.y, 2.9); ctx.font = '700 ' + Math.round(12 * v.zoom) + 'px Fredoka, sans-serif'; ctx.fillStyle = '#e74c3c'; ctx.fillText(G.L('⚠ HIT HIM TO FREE {name}', { name: e.carrying.name.toUpperCase() }), s[0], s[1]); }
     }
     for (const c of chars) if (c.bubbleT > 0 && c.bubble && !c.dead) G.drawBubble(ctx, c, c.bubble, c.kind === 'player' ? '#fef9e7' : null);
     for (const y of S.youths) {
@@ -1254,7 +1254,7 @@
     ctx.font = '700 ' + Math.round(12 * Math.max(0.8, v.zoom)) + 'px Fredoka, sans-serif';
     if (S.def) for (const b of S.def.bldgs) {
       const s = G.w2s(b.x + b.w / 2, b.y + b.h / 2, b.ht + (b.id === 'ministry' && !b.ruined ? 2.2 : 0.9));
-      const txt = (b.ruined ? '💀 ' : b.defIcon + ' ') + b.defName + (b.ruined ? ' (ruined)' : '');
+      const txt = (b.ruined ? '💀 ' + G.L('{name} (ruined)', { name: b.defName }) : b.defIcon + ' ' + b.defName);
       const tw = Math.max(ctx.measureText(txt).width + 14, 70);
       ctx.fillStyle = b.fire > 0 ? 'rgba(255,236,224,0.95)' : 'rgba(255,255,255,0.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s[0] - tw / 2, s[1] - 11, tw, 28, 10) : ctx.rect(s[0] - tw / 2, s[1] - 11, tw, 28); ctx.fill();
       ctx.fillStyle = '#2d3436'; ctx.fillText(txt, s[0], s[1] + 1);
@@ -1297,7 +1297,7 @@
     const I = G.M.id();
     const x = b.x + 0.5, y = b.y + 0.5;
     G.drawBox(ctx, I, [x, y, 0.45], [0.45, 0.45, 0.45], ['#e67e22', '#e67e22', '#e67e22', '#e67e22', '#f5f5f5', '#e67e22'], { edge: true,
-      decal: (c, f, q) => { if (f === 2) G.faceText(c, q, '100% PAID\n0% BUILT', { color: '#fff', size: 18, bg: 'rgba(0,0,0,0.35)' }); if (f === 0) { c.fillStyle = '#fff'; for (let k = 0; k < 3; k++) { const a = G.quv(q, k * 0.33, 0.6), bb = G.quv(q, k * 0.33 + 0.16, 0.6), cc = G.quv(q, k * 0.33 + 0.16, 0.8), d = G.quv(q, k * 0.33, 0.8); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(bb[0], bb[1]); c.lineTo(cc[0], cc[1]); c.lineTo(d[0], d[1]); c.fill(); } } } });
+      decal: (c, f, q) => { if (f === 2) G.faceText(c, q, G.L('100% PAID\n0% BUILT'), { color: '#fff', size: 18, bg: 'rgba(0,0,0,0.35)' }); if (f === 0) { c.fillStyle = '#fff'; for (let k = 0; k < 3; k++) { const a = G.quv(q, k * 0.33, 0.6), bb = G.quv(q, k * 0.33 + 0.16, 0.6), cc = G.quv(q, k * 0.33 + 0.16, 0.8), d = G.quv(q, k * 0.33, 0.8); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(bb[0], bb[1]); c.lineTo(cc[0], cc[1]); c.lineTo(d[0], d[1]); c.fill(); } } } });
   }
 
   // ---------- depth & atmosphere ----------

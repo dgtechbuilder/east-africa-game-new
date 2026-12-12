@@ -24,42 +24,42 @@
     {
       id: 'move', hold: true,
       text: () => touch()
-        ? '👋 Welcome to Mtaa! Drag the <b>joystick</b> (bottom left) to walk around.'
-        : '👋 Welcome to Mtaa! Walk around with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.',
+        ? G.L('👋 Welcome to Mtaa! Drag the <b>joystick</b> (bottom left) to walk around.')
+        : G.L('👋 Welcome to Mtaa! Walk around with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.'),
       enter: (S, t) => { t.start = [S.player.x, S.player.y]; },
       done: (S, t) => Math.hypot(S.player.x - t.start[0], S.player.y - t.start[1]) > 1.6,
     },
     {
       id: 'ministry', hold: true, target: () => door('ministry'),
-      text: () => '🏛️ The <b>Ministry of Everything</b> holds the national budget. Follow the yellow arrow to its door and press ' + (touch() ? 'the <b>E</b> button' : '<kbd>E</kbd>') + '.',
+      text: () => G.L('🏛️ The <b>Ministry of Everything</b> holds the national budget. Follow the yellow arrow to its door and press {key}.', { key: touch() ? G.L('the <b>E</b> button') : '<kbd>E</kbd>' }),
       done: (S, t) => t.opened.ministry,
     },
     {
       id: 'budget', hold: true,
       text: (S, t) => t.budgetMoved
-        ? '✅ Nice. Your change takes effect <b>overnight</b>. Press <b>Done</b> to head back out.'
-        : '🎚️ Drag a slider: move some money out of <b>MPs\' Perks</b> into Health, Roads or Oversight. Then press <b>Done</b>.',
+        ? G.L('✅ Nice. Your change takes effect <b>overnight</b>. Press <b>Done</b> to head back out.')
+        : G.L('🎚️ Drag a slider: move some money out of <b>MPs\' Perks</b> into Health, Roads or Oversight. Then press <b>Done</b>.'),
       done: (S, t) => !G.UI.modalOpen,
     },
     {
       id: 'fight', hold: false, target: (S) => { const e = ev(S, 'raid'); return e && e.state === 'active' ? [e.x, e.y] : null; },
       text: () => (touch()
-        ? '📈 Inflation monsters are raiding the market! Follow the arrow and fight: 👊 punch, 🦵 kick, 💨 dodge.'
-        : '📈 Inflation monsters are raiding the market! Follow the arrow and fight: <kbd>J</kbd> punch (the 3rd hit is an uppercut), <kbd>K</kbd> kick, <kbd>Space</kbd> dodge.'),
+        ? G.L('📈 Inflation monsters are raiding the market! Follow the arrow and fight: 👊 punch, 🦵 kick, 💨 dodge.')
+        : G.L('📈 Inflation monsters are raiding the market! Follow the arrow and fight: <kbd>J</kbd> punch (the 3rd hit is an uppercut), <kbd>K</kbd> kick, <kbd>Space</kbd> dodge.')),
       enter: (S) => { const e = ev(S, 'raid'); if (e && e.state === 'pending') S.time = Math.max(S.time, e.startAt); },
       done: (S) => evOver(ev(S, 'raid')),
     },
     {
       id: 'youths', hold: false, target: (S) => { const e = ev(S, 'recruit'); return e && e.state === 'active' ? [e.x, e.y] : null; },
-      text: () => '🛂 Fake-job agents are luring young people onto a van at the bus stage. Stand next to a youth and press '
-        + (touch() ? '<b>E</b>' : '<kbd>E</kbd>') + ' to warn them, or knock the agents down to free them.',
+      text: () => G.L('🛂 Fake-job agents are luring young people onto a van at the bus stage. Stand next to a youth and press {key} to warn them, or knock the agents down to free them.',
+        { key: touch() ? '<b>E</b>' : '<kbd>E</kbd>' }),
       enter: (S) => { const e = ev(S, 'recruit'); if (e && e.state === 'pending') S.time = Math.max(S.time, e.startAt); },
       done: (S) => evOver(ev(S, 'recruit')),
     },
     {
       id: 'sleep', hold: false, target: () => door('home'),
-      text: () => '🏠 That\'s the day\'s trouble handled. Go home, press ' + (touch() ? '<b>E</b>' : '<kbd>E</kbd>')
-        + ' at the door and choose <b>Sleep</b>. Tonight\'s <b>Ripple Report</b> shows how your budget reached your family.',
+      text: () => G.L('🏠 That\'s the day\'s trouble handled. Go home, press {key} at the door and choose <b>Sleep</b>. Tonight\'s <b>Ripple Report</b> shows how your budget reached your family.',
+        { key: touch() ? '<b>E</b>' : '<kbd>E</kbd>' }),
       done: (S) => !!S.ending,
     },
   ];
@@ -86,7 +86,7 @@
     T.markSeen();
     const c = document.getElementById('coach');
     if (c) c.classList.add('hidden');
-    if (skipped) G.UI.toast('Guide skipped. Tick "Guide me through Day 1" when you start a new campaign to see it again.', 'info', 4);
+    if (skipped) G.UI.toast(G.L('Guide skipped. Tick "Guide me through Day 1" when you start a new campaign to see it again.'), 'info', 4);
   };
   T.skip = function () { const S = G.S; if (S && S.tut) T.finish(S, true); };
 
@@ -115,10 +115,9 @@
     if (note) note.innerHTML = T.panelNoteHTML(S);
   };
   T.panelNoteHTML = function (S) {
-    if (S.tut.budgetMoved) return '✅ The money moves overnight. Watch tonight\'s Ripple Report to see where it lands. Press <b>Done</b> when you\'re ready.';
+    if (S.tut.budgetMoved) return G.L('✅ The money moves overnight. Watch tonight\'s Ripple Report to see where it lands. Press <b>Done</b> when you\'re ready.');
     const pct = Math.round(G.Sim.share(S.nation, 'perks') * 100), leak = Math.round(G.Sim.leak(S.nation) * 100);
-    return '🧭 <b>Your first budget.</b> MPs\' Perks take <b>' + pct + '%</b> and do nothing for your family, and corruption leaks <b>'
-      + leak + '%</b> of the rest. Try moving some money from Perks to Health or Oversight. Careful: cut perks below 8% and angry MPs send goons and stall the budget.';
+    return G.L('🧭 <b>Your first budget.</b> MPs\' Perks take <b>{pct}%</b> and do nothing for your family, and corruption leaks <b>{leak}%</b> of the rest. Try moving some money from Perks to Health or Oversight. Careful: cut perks below 8% and angry MPs send goons and stall the budget.', { pct, leak });
   };
   T.panelNote = function (S, id) {
     if (!T.active() || id !== 'ministry' || STEPS[S.tut.i].id !== 'budget') return '';
@@ -126,7 +125,7 @@
   };
   T.rippleNote = function (S) {
     if (!S.tut || S.tut.skipped || S.day !== 1) return '';
-    return '<div class="coach-in-panel">🔁 <b>How to read this:</b> each row runs from a budget choice, to a service, to your family. Green means things improved today. Use it to decide what to change tomorrow. That\'s the end of the guide. Good luck, Citizen Advisor!</div>';
+    return '<div class="coach-in-panel">' + G.L('🔁 <b>How to read this:</b> each row runs from a budget choice, to a service, to your family. Green means things improved today. Use it to decide what to change tomorrow. That\'s the end of the guide. Good luck, Citizen Advisor!') + '</div>';
   };
 
   // ---------- coach card ----------
@@ -135,7 +134,7 @@
     if (!c) {
       c = document.createElement('div');
       c.id = 'coach';
-      c.innerHTML = '<div class="coach-step"></div><div class="coach-text"></div><button class="coach-skip" type="button">Skip guide</button>';
+      c.innerHTML = '<div class="coach-step"></div><div class="coach-text"></div><button class="coach-skip" type="button">' + G.L('Skip guide') + '</button>';
       document.getElementById('hud').appendChild(c);
       c.querySelector('.coach-skip').addEventListener('click', () => { G.sfx('ui'); T.skip(); });
     }
@@ -148,7 +147,7 @@
     if (!T.active()) return;
     const c = T.ensureCard();
     const st = STEPS[S.tut.i];
-    c.querySelector('.coach-step').textContent = 'Day 1 guide · step ' + (S.tut.i + 1) + ' of ' + STEPS.length;
+    c.querySelector('.coach-step').textContent = G.L('Day 1 guide · step {n} of {total}', { n: S.tut.i + 1, total: STEPS.length });
     c.querySelector('.coach-text').innerHTML = st.text(S, S.tut);
   };
 

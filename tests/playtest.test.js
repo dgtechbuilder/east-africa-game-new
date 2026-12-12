@@ -1,7 +1,10 @@
 // Headless playtest: loads index.html in jsdom with a no-op canvas, then drives the
 // game through the guided Day 1, the Skip button and a short run of every mode.
 // Checks game logic and UI wiring, not how things look.
+// `node tests/playtest.test.js sw` runs the same playtest in Kiswahili and also checks that every
+// text the game asked for has a translation and that no {placeholder} is left unfilled on screen.
 'use strict';
+const LANG = process.argv[2] === 'sw' ? 'sw' : 'en';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -33,11 +36,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const srv = await serve();
   const url = 'http://127.0.0.1:' + srv.address().port + '/';
   const dom = await JSDOM.fromURL(url, { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.HTMLCanvasElement.prototype.getContext = function () { return this._c || (this._c = fakeCtx(this)); }; w.HTMLCanvasElement.prototype.toDataURL = () => ''; w.AudioContext = undefined; w.webkitAudioContext = undefined; w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} }); } });
+    beforeParse(w) { w.localStorage.setItem('mwananchi_lang_v1', LANG); w.HTMLCanvasElement.prototype.getContext = function () { return this._c || (this._c = fakeCtx(this)); }; w.HTMLCanvasElement.prototype.toDataURL = () => ''; w.AudioContext = undefined; w.webkitAudioContext = undefined; w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} }); } });
   const w = dom.window;
   await sleep(2500);
   const G = w.G, $ = (s) => w.document.querySelector(s);
-  const check = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) process.exitCode = 1; };
+  const check = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + (LANG === 'sw' ? '[sw] ' : '') + msg); if (!cond) process.exitCode = 1; };
+  const holesLeft = []; // text on screen that still shows a {placeholder}
+  const scan = () => { const t = w.document.body.textContent; const m = t.match(/\{[a-zA-Z]+\}/g); if (m) holesLeft.push(...m); };
+
+  // ---------- language ----------
+  check(G.lang === LANG, 'game starts in ' + (LANG === 'sw' ? 'Kiswahili' : 'English'));
+  const langBtn = w.document.querySelector('[data-lang]');
+  check(!!langBtn && langBtn.textContent.includes(LANG === 'sw' ? 'English' : 'Kiswahili'), 'title screen offers the other language');
+  if (LANG === 'sw') {
+    check(G.COUNTRY === 'Jamhuri ya Mzalendia', 'country name is in Kiswahili');
+    check(G.MEMOS.every((m) => G.SW[m.title] === undefined), 'every memo title was swapped to Kiswahili at boot');
+    check(w.document.documentElement.lang === 'sw' && w.document.title !== 'Mwananchi: Brawl for the Republic', 'page language and title are Kiswahili');
+    check(w.document.querySelector('.hud-bl').textContent.includes('ngumi'), 'HUD controls line is in Kiswahili');
+  }
   const step = (sec) => { for (let i = 0; i < sec * 30; i++) { if (!G.UI.modalOpen) G.Game.update(1 / 30); G.Game.render(G.__ctx, 1280, 720, i * 33); G.UI.updateHUD(1 / 30); } };
   G.__ctx = w.document.getElementById('game').getContext('2d');
   const click = (sel, root) => { const el = (root || w.document).querySelector(sel); if (!el) throw new Error('missing ' + sel); el.click(); };
@@ -75,12 +91,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   G.UI.openPanel('ministry');
   check(S.tut.i === 2, 'opening the Ministry advances to the budget step');
   check(!!modal().querySelector('.coach-in-panel'), 'budget panel shows the coach note');
-  check(/Perks take <b>\d+%<\/b>/.test(modal().querySelector('.coach-in-panel').innerHTML), 'note quotes the live perks share');
+  check((LANG === 'sw' ? /Marupurupu ya Wabunge yanachukua <b>\d+%<\/b>/ : /Perks take <b>\d+%<\/b>/).test(modal().querySelector('.coach-in-panel').innerHTML), 'note quotes the live perks share');
   const sl = modal().querySelector('#m-budget input[data-k="perks"]');
   sl.value = 6; sl.dispatchEvent(new w.Event('input'));
   check(S.tut.budgetMoved, 'moving a slider is noticed');
   check(/✅/.test(modal().querySelector('.coach-in-panel').innerHTML), 'note updates after the slider moves');
-  check(!!modal().querySelector('#m-nums') && /stall/i.test(modal().innerHTML) === (G.Sim.stall(S.nation) > 0), 'stall row only shows when MPs are stalling');
+  check(!!modal().querySelector('#m-nums') && (LANG === 'sw' ? /kwam/i : /stall/i).test(modal().innerHTML) === (G.Sim.stall(S.nation) > 0), 'stall row only shows when MPs are stalling');
   click('[data-close]', modal());
   step(0.2);
   check(S.tut.i === 3, 'closing the panel moves to the fight step');
@@ -105,7 +121,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(w.localStorage.getItem('mwananchi_tutorial_done_v1') === '1', 'guide is remembered as seen');
   await sleep(1500);
   const rip = modal();
-  check(rip && /Ripple Report/.test(rip.innerHTML) && !!rip.querySelector('.coach-in-panel'), 'Ripple Report shows the how-to-read note on night 1');
+  check(rip && rip.innerHTML.includes(LANG === 'sw' ? 'Ripoti ya Mawimbi' : 'Ripple Report') && !!rip.querySelector('.coach-in-panel'), 'Ripple Report shows the how-to-read note on night 1');
   click('[data-go]', rip); await sleep(200);
   while (G.UI.modalOpen) { const m = modal(); const b = m.querySelector('[data-i]') || m.querySelector('[data-go]'); if (!b) break; b.click(); await sleep(50); }
   check(S.day === 2 && S.tut.finished, 'day 2 starts with no guide');
@@ -129,7 +145,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       G.UI.closeAll(); G.Game.newSession(mode, G.UI.avatar); await sleep(80);
       let guard = 0;
       while (G.UI.modalOpen && guard++ < 10) { const m = modal(); const b = m.querySelector('[data-tut]'); if (b) b.checked = false; const g = m.querySelector('[data-i]') || m.querySelector('[data-go]'); if (!g) break; g.click(); await sleep(50); }
-      step(20);
+      step(20); scan();
       check(true, 'mode ' + mode + ' runs 20s');
     } catch (e) { check(false, 'mode ' + mode + ': ' + e.message); }
   }
@@ -141,19 +157,35 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(G.Lighting && G.Lighting.getLighting() === 'key', 'lighting starts on Key light');
     G.UI.showPause();
     const btn = modal().querySelector('[data-light]');
-    check(btn && btn.textContent === 'Lighting: Key light', 'pause menu shows a Lighting row (' + (btn && btn.textContent) + ')');
+    check(btn && btn.textContent === G.L('Lighting: {look}', { look: G.L('Key light') }), 'pause menu shows a Lighting row (' + (btn && btn.textContent) + ')');
     const seen = [];
     for (let i = 0; i < 4; i++) {
       btn.click();
-      seen.push(G.Lighting.getLighting() + '=' + btn.textContent.replace('Lighting: ', ''));
+      seen.push(G.Lighting.getLighting() + '=' + btn.textContent);
       check(w.localStorage.getItem('mwananchi_lighting') === G.Lighting.getLighting(), 'look ' + G.Lighting.getLighting() + ' is saved');
       step(1);
     }
-    check(seen.join(',') === 'rim=Fill + rim,glow=Glow + fog,flat=Flat,key=Key light', 'the Lighting row cycles Fill + rim, Glow + fog, Flat, Key light (' + seen.join(',') + ')');
+    check(seen.join(',') === [['rim', 'Fill + rim'], ['glow', 'Glow + fog'], ['flat', 'Flat'], ['key', 'Key light']].map(([id, l]) => id + '=' + G.L('Lighting: {look}', { look: G.L(l) })).join(','), 'the Lighting row cycles Fill + rim, Glow + fog, Flat, Key light (' + seen.join(',') + ')');
     G.UI.closeAll();
     for (const id of ['flat', 'rim', 'glow']) { G.Lighting.setLighting(id); step(4); check(true, 'Linda Mtaa plays 4s in ' + G.Lighting.label(id)); }
     G.Lighting.setLighting('key');
   } catch (e) { check(false, 'lighting looks: ' + (e.stack || e.message)); }
+  // ---------- every building panel, the notebook, help and pause menu ----------
+  G.UI.closeAll(); G.Game.newSession('campaign', G.UI.avatar); await sleep(80);
+  while (G.UI.modalOpen) { const m = modal(); const t = m.querySelector('[data-tut]'); if (t) t.checked = false; const g = m.querySelector('[data-i]') || m.querySelector('[data-go]'); if (!g) break; g.click(); await sleep(50); }
+  for (const id of ['ministry', 'hospital', 'school', 'home', 'agency', 'market']) {
+    try { G.UI.closeAll(); await sleep(20); G.UI.openPanel(id); scan(); check(G.UI.modalOpen, 'panel ' + id + ' opens'); }
+    catch (e) { check(false, 'panel ' + id + ': ' + e.message); }
+  }
+  for (const [name, fn] of [['notebook', () => G.UI.showCodex()], ['pause menu', () => G.UI.showPause()]]) {
+    try { G.UI.closeAll(); await sleep(20); fn(); scan(); check(G.UI.modalOpen, name + ' opens'); }
+    catch (e) { check(false, name + ': ' + e.message); }
+  }
+  check(holesLeft.length === 0, 'no unfilled {placeholder} on screen' + (holesLeft.length ? ': ' + [...new Set(holesLeft)].join(' ') : ''));
+  if (LANG === 'sw') {
+    const miss = [...G.i18nMissing];
+    check(miss.length === 0, 'every text shown has a Kiswahili translation' + (miss.length ? ' (' + miss.length + ' missing): ' + miss.slice(0, 8).map((x) => JSON.stringify(x)).join(' | ') : ''));
+  }
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   w.close(); srv.close(); process.exit();
 })().catch((e) => { console.log('FAIL harness ' + (e.stack || e)); process.exit(1); });

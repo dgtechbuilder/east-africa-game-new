@@ -39,7 +39,7 @@ function boot(stored, opts) {
   const ctx = { console, Math, localStorage, document, navigator: opts.navigator || {}, location: { search: '' }, addEventListener() {}, devicePixelRatio: 1 };
   ctx.window = ctx;
   vm.createContext(ctx);
-  const files = ['engine.js', 'lighting.js'].concat(opts.world ? ['world.js'] : []);
+  const files = ['i18n.js', 'engine.js', 'lighting.js'].concat(opts.world ? ['world.js'] : []);
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx, { filename: f });
   return { G: ctx.G, store, log, body, made };
 }

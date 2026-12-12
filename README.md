@@ -28,6 +28,14 @@ When the game is served over https (for example GitHub Pages), phones can instal
 
 It opens full screen in landscape. `sw.js` saves every game file the first time the game loads. When online, players always get the newest version; with a weak or no signal, the saved copy loads instead. Saves and settings stay on the device as before. If you add a new file the page loads, add it to `APP_FILES` in `sw.js` (the tests fail until you do). Opening `index.html` straight from disk still works, just without install or offline mode.
 
+### Kiswahili
+
+The game plays in English or Kiswahili. Switch with **🌍 Kiswahili** / **🌍 English** on the title screen or in the pause menu; the choice is remembered on the device.
+
+The Kiswahili was written by AI and **has not yet been checked by a native speaker.** All of it lives in `js/lang/sw-*.js` as plain `'English': 'Kiswahili'` pairs, one file per part of the game, so a reviewer can correct a line without touching any game code. Keep `{placeholders}` and HTML tags exactly as they are in the English; `npm test` fails if one goes missing.
+
+For developers: write player-visible text as `G.L('English text', { name: value })` with a plain string as the first argument, and add its Kiswahili to the matching `js/lang/sw-*.js` file. Text inside the data tables in `js/data.js` and `BUDGET_INFO` in `js/sim.js` needs no `G.L`: `js/i18n.js` swaps in the translation when the game starts. `node tools/i18n-check.js` lists anything without a translation.
+
 ## Game modes
 
 | Mode | What it is |
@@ -89,6 +97,9 @@ js/game.js      modes, daily missions, boss AI, interactions, world rendering
 js/ui.js        menus, building panels, memos, ripple report, quizzes, notebook, sandbox dashboard
 js/tutorial.js  guided Day 1: coach card, world arrow, step checks
 js/main.js      boot + main loop
+js/i18n.js      language switch: G.L() lookup, swaps translations into game data at boot
+js/lang/        Kiswahili translations, one file per game file group (sw-ui.js, sw-game.js …)
+tools/i18n-check.js  checks every text has a translation with the same {placeholders} and tags
 js/pwa.js       install to home screen prompt + service worker registration
 sw.js           service worker: saves the game for offline play
 manifest.webmanifest, icons/   app name, colours and home-screen icons
@@ -109,7 +120,8 @@ npm test
 * `tests/balance.test.js` plays the governance sim for 10 days, 40 times per strategy, and checks that doing nothing ends around a D without collapsing, careful budgeting reaches a C and careful budgeting plus reforms reaches a B. If you retune `js/sim.js`, run it first.
 * `tests/pwa.test.js` checks the manifest and icons, that `sw.js` saves every file the page loads, and runs the service worker against fake caches to prove the game loads offline.
 * `tests/lighting.test.js` checks the four looks and their order, that the choice is saved and restored, the Key light fallback, that Key light shades exactly as before, the ground re-bake on a look change, and draws the town in every look. It needs nothing from `npm install`: `node tests/lighting.test.js`.
-* `tests/playtest.test.js` loads the game in a headless page (jsdom, with a canvas that draws nothing) and plays the guided Day 1 step by step, the Skip button, 20 seconds of every mode, and the pause menu's Lighting row with a few seconds of play in each look, failing on any console error. It checks game logic and wiring, not how things look.
+* `tests/playtest.test.js` loads the game in a headless page (jsdom, with a canvas that draws nothing) and plays the guided Day 1 step by step, the Skip button, and 20 seconds of every mode, failing on any console error. It checks game logic and wiring, not how things look. It also opens every building panel, the notebook and the pause menu. `node tests/playtest.test.js sw` runs it all again in Kiswahili and fails if any text shown has no translation or a `{placeholder}` is left unfilled.
+* `tools/i18n-check.js` (also part of `npm test`) checks that every `G.L(...)` text and every prose string in the game data has a Kiswahili translation that keeps the same placeholders and HTML tags.
 
 ## Crash reports
 
