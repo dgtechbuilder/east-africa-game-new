@@ -14,6 +14,7 @@ const APP_FILES = [
   'js/sentry-config.js',
   'js/crash-reports.js',
   'js/engine.js',
+  'js/lighting.js',
   'js/data.js',
   'js/sim.js',
   'js/world.js',

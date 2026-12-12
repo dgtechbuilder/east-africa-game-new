@@ -328,12 +328,14 @@
         <button class="btn" data-help>How to play</button>
         <button class="btn" data-codex>Civic Notebook</button>
         <button class="btn" data-mute>${G.Audio.muted ? 'Sound: off' : 'Sound: on'}</button>
+        <button class="btn" data-light title="Flat, Key light, Fill + rim, Glow + fog">Lighting: ${esc(G.Lighting.label(G.Lighting.getLighting()))}</button>
         <button class="btn ghost" data-quit>Quit to title</button>
       </div>
       ${S && S.mode === 'campaign' ? '<p class="fine">Progress saves every morning. Quitting now resumes from the start of Day ' + S.day + '.</p>' : ''}`, { closable: true });
     on(w, '[data-help]', () => UI.showHelp());
     on(w, '[data-codex]', () => UI.showCodex());
     on(w, '[data-mute]', (el) => { G.Audio.init(); el.textContent = G.Audio.toggleMute() ? 'Sound: off' : 'Sound: on'; });
+    on(w, '[data-light]', (el) => { el.textContent = 'Lighting: ' + G.Lighting.label(G.Lighting.cycle()); });
     on(w, '[data-quit]', () => { G.Game.toTitle(); });
   };
 

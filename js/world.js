@@ -194,6 +194,9 @@
     const ctx = c.getContext('2d');
     ctx.setTransform(FS, 0, 0, FS, 0, 0);
     ctx.clearRect(0, 0, cw, chh);
+    // shadow and side-shading strengths come from the lighting look (js/lighting.js); re-baked when the look changes
+    const LS = G.Lighting ? G.Lighting.cur.shadow : { sun: 0.3, sunBlur: 2, ao: 0.28, aoBlur: 5, slab: [0.86, 0.68] };
+    W.floorSig = G.Lighting ? G.Lighting.floorSig() : '';
     const rnd = G.seeded(99);
     const P = (x, y) => [OX + (x - y) * 32, OY + (x + y) * 16];
     const quad = (x0, y0, x1, y1) => { let q = P(x0, y0); ctx.beginPath(); ctx.moveTo(q[0], q[1]); q = P(x1, y0); ctx.lineTo(q[0], q[1]); q = P(x1, y1); ctx.lineTo(q[0], q[1]); q = P(x0, y1); ctx.lineTo(q[0], q[1]); ctx.closePath(); };
@@ -205,8 +208,8 @@
     for (let k = 0; k < N; k++) {
       const tl = TILE_COL[W.tiles[N - 1][k]], tr = TILE_COL[W.tiles[k][N - 1]];
       STRATA.forEach(([t0, t1, col]) => {
-        side(k, N, k + 1, N, t0, t1, G.shade(col || tl, 0.86)); // front-left face (lit)
-        side(N, k, N, k + 1, t0, t1, G.shade(col || tr, 0.68)); // front-right face (shade)
+        side(k, N, k + 1, N, t0, t1, G.shade(col || tl, LS.slab[0])); // front-left face (lit)
+        side(N, k, N, k + 1, t0, t1, G.shade(col || tr, LS.slab[1])); // front-right face (shade)
       });
     }
     // pebbles in the cut face
@@ -282,9 +285,9 @@
       if (low(lowB)) edge(x, y, x + 1, y);
       ctx.stroke();
       // the raised edge on the far side throws a thin shadow onto the road
-      ctx.fillStyle = 'rgba(0,0,0,0.13)';
-      if (low(lowL)) { quad(x - 0.09, y, x, y + 1); ctx.fill(); }
-      if (low(lowB)) { quad(x, y - 0.09, x + 1, y); ctx.fill(); }
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.13 * LS.ao / 0.28).toFixed(3) + ')';
+      if (LS.ao > 0 && low(lowL)) { quad(x - 0.09, y, x, y + 1); ctx.fill(); }
+      if (LS.ao > 0 && low(lowB)) { quad(x, y - 0.09, x + 1, y); ctx.fill(); }
     }
 
     // road centre dashes
@@ -325,23 +328,24 @@
     });
 
     // --- baked sun shadows + ambient occlusion, drawn in one layer so overlaps don't stack ---
+    if (!(LS.sun > 0) && !(LS.ao > 0)) return; // Flat look: no shadows at all
     const sh = document.createElement('canvas'); sh.width = c.width; sh.height = c.height;
     const sx = sh.getContext('2d'); sx.setTransform(FS, 0, 0, FS, 0, 0);
     sx.fillStyle = '#141a30';
     const poly = (pts) => { sx.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); i ? sx.lineTo(q[0], q[1]) : sx.moveTo(q[0], q[1]); }); sx.closePath(); sx.fill(); };
-    for (const [x0, y0, x1, y1, z0, z1] of shadowCasters()) {
+    if (LS.sun > 0) for (const [x0, y0, x1, y1, z0, z1] of shadowCasters()) {
       const pts = [];
       for (const zz of [z0, z1]) { const ox = G.SUN[0] * zz, oy = G.SUN[1] * zz; pts.push([x0 + ox, y0 + oy], [x1 + ox, y0 + oy], [x1 + ox, y1 + oy], [x0 + ox, y1 + oy]); }
       poly(hull(pts));
     }
-    if ('filter' in ctx) ctx.filter = 'blur(' + (2 * FS) + 'px)';
-    ctx.globalAlpha = 0.3; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sh, 0, 0);
+    if ('filter' in ctx) ctx.filter = 'blur(' + (LS.sunBlur * FS) + 'px)';
+    ctx.globalAlpha = LS.sun; ctx.setTransform(1, 0, 0, 1, 0, 0); if (LS.sun > 0) ctx.drawImage(sh, 0, 0);
     // ambient occlusion: a soft dark skirt hugging every wall base
     sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, sh.width, sh.height); sx.setTransform(FS, 0, 0, FS, 0, 0);
     W.buildings.forEach((bd) => poly([[bd.x - 0.22, bd.y - 0.22], [bd.x + bd.w + 0.22, bd.y - 0.22], [bd.x + bd.w + 0.22, bd.y + bd.h + 0.22], [bd.x - 0.22, bd.y + bd.h + 0.22]]));
     W.props.forEach((q) => { if (q.type === 'stall' || q.type === 'matatu') { const hx = q.type === 'matatu' ? 1.25 : 0.55, hy = q.type === 'matatu' ? 0.6 : 0.55; poly([[q.x - hx, q.y - hy], [q.x + hx, q.y - hy], [q.x + hx, q.y + hy], [q.x - hx, q.y + hy]]); } });
-    if ('filter' in ctx) ctx.filter = 'blur(' + (5 * FS) + 'px)';
-    ctx.globalAlpha = 0.28; ctx.drawImage(sh, 0, 0);
+    if ('filter' in ctx) ctx.filter = 'blur(' + (LS.aoBlur * FS) + 'px)';
+    ctx.globalAlpha = LS.ao; if (LS.ao > 0) ctx.drawImage(sh, 0, 0);
     ctx.globalAlpha = 1; if ('filter' in ctx) ctx.filter = 'none';
   };
 
@@ -461,14 +465,15 @@
     let wall = b.wall, roof = b.roof;
     if (b.hp != null && b.hp < 100) { const k = b.ruined ? 0.8 : (1 - b.hp / 100) * 0.6; wall = scorch(b.wall, k); roof = scorch(b.roof, k); }
     const cols = [wall, wall, wall, wall, roof, wall];
-    box(ctx, c.i + 0.5, c.j + 0.5, b.ht / 2, 0.5, 0.5, b.ht / 2, cols, { decal, bevel: c.edgeX || c.edgeY || c.edgeX0 || c.edgeY0 ? 1.2 : 0 });
+    const rimMask = (c.edgeX0 ? 2 : 0) | (c.edgeY0 ? 8 : 0); // rim light only on the building's outer back edges, not between columns
+    box(ctx, c.i + 0.5, c.j + 0.5, b.ht / 2, 0.5, 0.5, b.ht / 2, cols, { decal, rimMask, bevel: c.edgeX || c.edgeY || c.edgeX0 || c.edgeY0 ? 1.2 : 0 });
     // parapet lip around flat roofs (shacks have sloped tin, so none)
     if (!b.id.startsWith('shack') && !b.ruined && b.id !== 'home') {
       const pc = G.hexShade(wall, 0.92), z = b.ht + 0.09, t = 0.07;
-      if (c.edgeY0) box(ctx, c.i + 0.5, c.j + t, z, 0.5, t, 0.09, pc, { bevel: true });
-      if (c.edgeX0) box(ctx, c.i + t, c.j + 0.5, z, t, 0.5, 0.09, pc, { bevel: true });
-      if (c.edgeY) box(ctx, c.i + 0.5, c.j + 1 - t, z, 0.5, t, 0.09, pc, { bevel: true });
-      if (c.edgeX) box(ctx, c.i + 1 - t, c.j + 0.5, z, t, 0.5, 0.09, pc, { bevel: true });
+      if (c.edgeY0) box(ctx, c.i + 0.5, c.j + t, z, 0.5, t, 0.09, pc, { bevel: true, rimMask: 8 | (c.edgeX0 ? 2 : 0) });
+      if (c.edgeX0) box(ctx, c.i + t, c.j + 0.5, z, t, 0.5, 0.09, pc, { bevel: true, rimMask: 2 | (c.edgeY0 ? 8 : 0) });
+      if (c.edgeY) box(ctx, c.i + 0.5, c.j + 1 - t, z, 0.5, t, 0.09, pc, { bevel: true, rimMask: 0 });
+      if (c.edgeX) box(ctx, c.i + 1 - t, c.j + 0.5, z, t, 0.5, 0.09, pc, { bevel: true, rimMask: 0 });
     }
     if (c.roofItem && !b.ruined) {
       const x = c.i + 0.5, y = c.j + 0.5, z = b.ht;
@@ -545,7 +550,7 @@
       case 'lamp': {
         box(ctx, p.x, p.y, 1.1, 0.04, 0.04, 1.1, '#5d6d7e');
         const night = G.S ? G.S.night || 0 : 0;
-        box(ctx, p.x, p.y, 2.2, 0.12, 0.12, 0.08, night > 0.3 ? '#fff4b0' : '#d5d8dc');
+        box(ctx, p.x, p.y, 2.2, 0.12, 0.12, 0.08, night > 0.3 || (G.Lighting && G.Lighting.cur.glow.strength) ? '#fff4b0' : '#d5d8dc');
         break;
       }
       case 'flag': {

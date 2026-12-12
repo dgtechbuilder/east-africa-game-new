@@ -160,6 +160,16 @@
   // top-face edge k (corners TOP[k] -> TOP[k+1]) borders side face TOP_SIDE[k]
   const TOP = [4, 5, 7, 6, 4], TOP_SIDE = [3, 0, 2, 1];
   const vis = new Array(6);
+  // which faces share each edge (corner pair), for rim light along silhouette edges
+  const EDGE_FACES = {};
+  FACES.forEach((F, f) => { for (let k = 0; k < 4; k++) { const a = F.i[k], b = F.i[(k + 1) & 3], key = a < b ? a * 8 + b : b * 8 + a; (EDGE_FACES[key] = EDGE_FACES[key] || []).push(f); } });
+  const EDGE_OTHER = FACES.map((F, f) => F.i.map((a, k) => { const b = F.i[(k + 1) & 3]; const fs = EDGE_FACES[a < b ? a * 8 + b : b * 8 + a]; return fs[0] === f ? fs[1] : fs[0]; }));
+  const nrm = new Array(6), nlen = new Array(6);
+  // Face shading, set by js/lighting.js (G.setShading). Defaults are the Key light look:
+  // brightness = amb + key * max(0, n·sun) + fill * max(0, -n·sun); "c" values are for characters.
+  const SH = { amb: 0.56, key: 0.44, fill: 0, cAmb: 0.48, cKey: 0.58, cFill: 0, bevel: true, rim: null, rimDir: [0, 0, 1], rimStyles: null, rimWidth: 1 };
+  G.setShading = function (o) { Object.assign(SH, o); };
+  G.shading = SH;
   G.drawBox = function (ctx, mx, c, h, col, o) {
     const S = new Array(8);
     for (let i = 0; i < 8; i++) {
@@ -171,13 +181,18 @@
     const sil = o && o.sil; // silhouette pass: fill + fat stroke in one dark colour (outline behind the real draw)
     const bevel = o && o.bevel;
     const contrast = o && o.contrast; // extra shading range for characters
+    const amb = contrast ? SH.cAmb : SH.amb, kl = contrast ? SH.cKey : SH.key, fl = contrast ? SH.cFill : SH.fill;
     for (let f = 0; f < 6; f++) {
       const F = FACES[f];
       const n = M.rot(mx, F.n[0], F.n[1], F.n[2]);
       const nl = Math.hypot(n[0], n[1], n[2]) || 1;
+      nrm[f] = n; nlen[f] = nl;
       const dv = (n[0] * VD[0] + n[1] * VD[1] + n[2] * VD[2]) / nl;
       vis[f] = dv > 0.0001;
+    }
+    for (let f = 0; f < 6; f++) {
       if (!vis[f]) continue;
+      const F = FACES[f], n = nrm[f], nl = nlen[f];
       ctx.beginPath();
       const a = S[F.i[0]];
       ctx.moveTo(a[0], a[1]);
@@ -185,7 +200,7 @@
       ctx.closePath();
       if (sil) { ctx.fillStyle = sil; ctx.strokeStyle = sil; ctx.fill(); ctx.stroke(); continue; }
       const lt = (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / nl;
-      const b = contrast ? 0.48 + 0.58 * Math.max(0, lt) : 0.56 + 0.44 * Math.max(0, lt);
+      const b = amb + kl * (lt > 0 ? lt : 0) + (fl && lt < 0 ? -fl * lt : 0);
       const fc = typeof col === 'string' ? col : col[f];
       const fill = G.shade(fc, b, flash ? 0.75 : 0);
       ctx.fillStyle = fill;
@@ -195,8 +210,26 @@
       ctx.stroke();
       if (o && o.decal) o.decal(ctx, f, F.i.map((k) => S[k]));
     }
+    // rim light (Fill + rim look): bright edge where a visible face meets a hidden face that faces the rim light
+    if (SH.rim && !sil && !(o && o.rimMask === 0)) {
+      const R = SH.rimDir, rimMask = o && o.rimMask != null ? o.rimMask : 63;
+      ctx.lineWidth = Math.max(0.8, SH.rimWidth * G.view.zoom);
+      for (let f = 0; f < 6; f++) {
+        if (!vis[f]) continue;
+        const F = FACES[f], other = EDGE_OTHER[f];
+        for (let k = 0; k < 4; k++) {
+          const g = other[k];
+          if (vis[g] || !(rimMask & (1 << g))) continue;
+          const ng = nrm[g], d = (ng[0] * R[0] + ng[1] * R[1] + ng[2] * R[2]) / nlen[g];
+          if (d < 0.15) continue;
+          const p0 = S[F.i[k]], p1 = S[F.i[(k + 1) & 3]];
+          ctx.strokeStyle = SH.rimStyles[d > 0.95 ? 10 : Math.round(d * 10)];
+          ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+        }
+      }
+    }
     // bevel: a thin catch-light along the top edges that face the viewer, so boxes read as solid blocks
-    if (bevel && !sil && vis[4]) {
+    if (bevel && SH.bevel && !sil && vis[4]) {
       const fc = typeof col === 'string' ? col : col[4];
       ctx.strokeStyle = flash ? '#fff' : G.shade(fc, 1.2, 0.38);
       ctx.lineWidth = Math.max(0.8, (bevel === true ? 1.1 : bevel) * G.view.zoom);

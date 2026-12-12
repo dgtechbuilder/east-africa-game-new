@@ -1196,7 +1196,7 @@
     if (!S.passive) chars.push(p);
     S.enemies.forEach((e) => chars.push(e));
     S.youths.forEach((y) => chars.push(y));
-    const sunA = 1 - night * 0.8; // long shadows fade out at night
+    const sunA = (1 - night * 0.8) * G.Lighting.cur.shadow.cast; // long shadows fade out at night; the lighting look sets their strength
     for (const c of chars) { const sc = c.look.scale || 1, air = c.z > 0.5; G.drawShadow(ctx, c.x, c.y, 0.42 * sc * (air ? 0.7 : 1), (c.alpha == null ? 1 : c.alpha) * 0.25, c.down || air ? 0 : 2.4 * sc * sunA); }
     for (const k of S.pickups) G.drawShadow(ctx, k.x, k.y, 0.18, 0.2);
     // sorted world
@@ -1210,6 +1210,9 @@
     list.sort((a, b) => a.k - b.k);
     for (const d of list) d.f(ctx);
     drawCloudShadows(ctx, S.t, night);
+    // Glow + fog look: haze over the far rows, then additive glows on lamps, pickups, hits and fires
+    if (G.Lighting.cur.fog) G.Lighting.drawFog(ctx, w, h, night);
+    if (G.Lighting.cur.glow.strength) G.Lighting.drawGlows(ctx, S, chars);
     FX.drawTop(ctx);
 
     // overlays: hp bars, bubbles, tags
@@ -1301,14 +1304,15 @@
   // drifting cloud shadows: soft dark patches that slide over streets, roofs and people alike
   const CLOUDS = [[3, 6, 4.2, 0.11], [17, 2, 5.5, 0.09], [28, 14, 3.6, 0.1], [9, 22, 4.8, 0.08], [22, 27, 3.2, 0.1]];
   function drawCloudShadows(ctx, t, night) {
-    if (night > 0.6) return;
+    const k = G.Lighting.cur.shadow.clouds;
+    if (night > 0.6 || !k) return;
     const z = G.view.zoom, span = W.N + 16;
     for (const [x0, y0, r, a] of CLOUDS) {
       const x = ((x0 + t * 0.35) % span + span) % span - 8, y = ((y0 + t * 0.18) % span + span) % span - 8;
       const s = G.w2s(x, y, 0), rx = r * 45 * z;
       ctx.save(); ctx.translate(s[0], s[1]); ctx.scale(1, 0.5);
       const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-      gr.addColorStop(0, 'rgba(20,30,60,' + a * (1 - night) + ')'); gr.addColorStop(0.6, 'rgba(20,30,60,' + a * 0.7 * (1 - night) + ')'); gr.addColorStop(1, 'rgba(20,30,60,0)');
+      gr.addColorStop(0, 'rgba(20,30,60,' + a * k * (1 - night) + ')'); gr.addColorStop(0.6, 'rgba(20,30,60,' + a * k * 0.7 * (1 - night) + ')'); gr.addColorStop(1, 'rgba(20,30,60,0)');
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
