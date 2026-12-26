@@ -262,6 +262,12 @@
   G.hit = (k) => !!G.pressed[k];
   G.endInput = () => { G.pressed = {}; };
 
+  // Name of the button for a keyboard key on whatever the player is holding, and the same swap inside a sentence
+  const PADKEY = { j: 2, k: 3, l: 5, ' ': 1, space: 1, e: 0, n: 4, esc: 9 };
+  const padOn = () => !!(window.Pad && Pad.active);
+  G.key = (k) => { const i = PADKEY[k.toLowerCase()]; return padOn() && i !== undefined ? Pad.name(i) : k; };
+  G.keyText = (s) => !padOn() ? s : String(s).replace(/<kbd>WASD<\/kbd>\/<kbd>Arrows<\/kbd>/g, '<kbd>Left stick</kbd>').replace(/<kbd>(\w+)<\/kbd>/g, (m, k) => '<kbd>' + G.key(k) + '</kbd>').replace(/\b(press) ([EN])\b/gi, (m, p, k) => p + ' ' + G.key(k)).replace('Fight (keyboard)', 'Fight (controller)');
+
   // touch joystick state (filled by ui.js)
   G.stick = { x: 0, y: 0, active: false };
 

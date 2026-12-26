@@ -7,7 +7,7 @@
   'use strict';
   const G = window.G;
   const DONE_KEY = 'mwananchi_tutorial_done_v1';
-  const touch = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const touch = () => !(window.Pad && Pad.active) && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 
   const T = (G.Tutorial = { S: null });
 
@@ -25,7 +25,7 @@
       id: 'move', hold: true,
       text: () => touch()
         ? '👋 Welcome to Mtaa! Drag the <b>joystick</b> (bottom left) to walk around.'
-        : '👋 Welcome to Mtaa! Walk around with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.',
+        : '👋 Welcome to Mtaa! Walk around with ' + (window.Pad && Pad.active ? 'the <b>left stick</b>.' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.'),
       enter: (S, t) => { t.start = [S.player.x, S.player.y]; },
       done: (S, t) => Math.hypot(S.player.x - t.start[0], S.player.y - t.start[1]) > 1.6,
     },
@@ -149,7 +149,7 @@
     const c = T.ensureCard();
     const st = STEPS[S.tut.i];
     c.querySelector('.coach-step').textContent = 'Day 1 guide · step ' + (S.tut.i + 1) + ' of ' + STEPS.length;
-    c.querySelector('.coach-text').innerHTML = st.text(S, S.tut);
+    c.querySelector('.coach-text').innerHTML = G.keyText(st.text(S, S.tut));
   };
 
   // ---------- world arrow pointing at the current target ----------
