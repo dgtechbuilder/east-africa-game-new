@@ -7,7 +7,7 @@
   'use strict';
   const G = window.G;
   const DONE_KEY = 'mwananchi_tutorial_done_v1';
-  const touch = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const touch = () => !(window.Pad && Pad.active) && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 
   const T = (G.Tutorial = { S: null });
 
@@ -25,7 +25,7 @@
       id: 'move', hold: true,
       text: () => touch()
         ? G.L('👋 Welcome to Mtaa! Drag the <b>joystick</b> (bottom left) to walk around.')
-        : G.L('👋 Welcome to Mtaa! Walk around with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.'),
+        : (window.Pad && Pad.active ? G.L('👋 Welcome to Mtaa! Walk around with the <b>left stick</b>.') : G.L('👋 Welcome to Mtaa! Walk around with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.')),
       enter: (S, t) => { t.start = [S.player.x, S.player.y]; },
       done: (S, t) => Math.hypot(S.player.x - t.start[0], S.player.y - t.start[1]) > 1.6,
     },
@@ -148,7 +148,7 @@
     const c = T.ensureCard();
     const st = STEPS[S.tut.i];
     c.querySelector('.coach-step').textContent = G.L('Day 1 guide · step {n} of {total}', { n: S.tut.i + 1, total: STEPS.length });
-    c.querySelector('.coach-text').innerHTML = st.text(S, S.tut);
+    c.querySelector('.coach-text').innerHTML = G.keyText(st.text(S, S.tut));
   };
 
   // ---------- world arrow pointing at the current target ----------

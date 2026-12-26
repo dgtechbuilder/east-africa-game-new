@@ -1245,7 +1245,7 @@
     if (it && !S.passive) {
       const s = G.w2s(p.x, p.y, 2.6 + Math.sin(S.t * 5) * 0.05);
       ctx.font = '800 ' + Math.round(13 * Math.max(0.85, v.zoom)) + 'px Fredoka, sans-serif';
-      const txt = '[E] ' + it.label;
+      const txt = '[' + G.key('E') + '] ' + it.label;
       const tw = ctx.measureText(txt).width + 16;
       ctx.fillStyle = 'rgba(20,20,30,0.85)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s[0] - tw / 2, s[1] - 13, tw, 26, 13) : ctx.rect(s[0] - tw / 2, s[1] - 13, tw, 26); ctx.fill();
       ctx.fillStyle = '#ffd93d'; ctx.fillText(txt, s[0], s[1] + 1);

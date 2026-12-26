@@ -18,7 +18,7 @@
     const root = $('#modal-root');
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap' + (o.cls ? ' ' + o.cls : '');
-    wrap.innerHTML = '<div class="modal ' + (o.size || '') + '">' + (o.closable ? '<button class="x" data-close>✕</button>' : '') + html + '</div>';
+    wrap.innerHTML = '<div class="modal ' + (o.size || '') + '">' + (o.closable ? '<button class="x" data-close aria-label="Close">✕</button>' : '') + G.keyText(html) + '</div>';
     root.appendChild(wrap);
     UI.stack.push(wrap);
     wrap.addEventListener('click', (ev) => {
@@ -49,7 +49,7 @@
     if (!box) return;
     const t = document.createElement('div');
     t.className = 'toast ' + (type || 'info');
-    t.textContent = msg;
+    t.textContent = G.keyText(msg);
     box.appendChild(t);
     while (box.children.length > 4) box.firstChild.remove();
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, (dur || 3) * 1000);
@@ -99,7 +99,7 @@
     $('#h-hope').style.width = p.hope + '%';
     $('#h-hope').parentElement.classList.toggle('full', p.hope >= 100);
     $('#h-wallet').classList.toggle('hidden', S.mode !== 'campaign' && S.mode !== 'defence');
-    $('.hud-bl').classList.toggle('hidden', S.t > 15 || isTouch());
+    $('.hud-bl').classList.toggle('hidden', S.t > 15 || (isTouch() && !(window.Pad && Pad.active)));
     $('#h-wallet').innerHTML = '💰 Sh ' + fmt(hh.wallet) + (hh.debt > 0 ? ' <em>' + G.L('debt {amt}', { amt: fmt(hh.debt) }) + '</em>' : '');
     let clock = '';
     if (S.mode === 'campaign') {
@@ -120,7 +120,7 @@
     });
     const pend = S.events.filter((e) => e.state === 'pending').length;
     if (pend) obj.push('<div class="obj pending">' + (pend > 1 ? G.L('⏳ {n} more events later today', { n: pend }) : G.L('⏳ {n} more event later today', { n: pend })) + '</div>');
-    if (S.mode === 'campaign' && S.events.length && S.events.every((e) => e.state === 'done' || e.state === 'failed')) obj.push('<div class="obj hint">' + G.L('🏠 Go home & press E to sleep') + '</div>');
+    if (S.mode === 'campaign' && S.events.length && S.events.every((e) => e.state === 'done' || e.state === 'failed')) obj.push('<div class="obj hint">' + G.L('🏠 Go home & press {key} to sleep', { key: G.key('E') }) + '</div>');
     if (S.def) {
       const D = S.def, left = D.queue.length + S.enemies.filter((e) => !e.dead && !e.boss).length;
       const fires = D.bldgs.filter((b) => b.fire > 0 && !b.ruined);
@@ -299,7 +299,7 @@
             <li>${G.L('<kbd>E</kbd> interact · warn youths · enter buildings')}</li>
             <li>${G.L('<kbd>N</kbd> Civic Notebook · <kbd>Esc</kbd> menu · <kbd>M</kbd> mute · <kbd>+</kbd>/<kbd>-</kbd> zoom')}</li>
           </ul>
-          <p>${G.L('On a phone: left thumb = move, buttons on the right.')}</p>
+          <p>${G.L('On a phone: left thumb = move, buttons on the right. Controllers work too: connect one and press any button.')}</p>
         </div>
         <div>
           <h3>${G.L('🏛️ Govern')}</h3>
@@ -999,7 +999,7 @@
   UI.touchVisible = function (show) {
     const t = $('#touch');
     if (!t) return;
-    t.classList.toggle('hidden', !(show && isTouch()));
+    t.classList.toggle('hidden', !(show && isTouch() && !(window.Pad && Pad.active)));
   };
   UI.initTouch = function () {
     const t = $('#touch');
