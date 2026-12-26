@@ -17,7 +17,9 @@ No build step, no dependencies. Open `index.html` in a browser (double-click wor
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-Works with keyboard or touch (on-screen joystick + buttons on phones/tablets).
+Works with keyboard, touch (on-screen joystick + buttons on phones/tablets) or a game controller: Xbox, PlayStation,
+Nintendo Switch, 8BitDo and other USB pads, and clip-on phone controllers. Connect one and press any button; Select (or F2)
+lists the controls and sets up unusual controllers. `js/pad.js` reads them; the game's own mapping is at the end of `js/main.js`.
 
 ### Install on a phone and play offline
 

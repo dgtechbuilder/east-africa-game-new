@@ -62,6 +62,40 @@
 
   G.UI.initHUD();
   G.UI.initTouch();
+
+  // ---------- controllers (pad.js) ----------
+  const el = (id) => document.getElementById(id), shown = (id) => !el(id).classList.contains('hidden');
+  const topModal = () => G.UI.stack[G.UI.stack.length - 1] || null;
+  const hudHelp = document.querySelector('.hud-bl'), HELP = hudHelp.textContent;
+  let padStick = false;
+  const letGo = () => { if (padStick) { padStick = false; G.stick.active = false; G.stick.x = G.stick.y = 0; } };
+  const pauseGame = () => { letGo(); if (G.S && !G.S.passive && !G.UI.modalOpen) G.UI.showPause(); };
+  Pad.init({
+    menu: () => topModal() || (shown('sandbox') ? el('sandbox') : null),
+    first: ['.btn.big', '.mode', '[data-adv]', '.btn:not(.ghost)', 'button:not(.x)'],
+    onback(root) { const c = root.querySelector('[data-close]'); if (c) c.click(); },
+    onstart(root) { const c = root.querySelector('.x[data-close]'); if (c) c.click(); else Pad.nav.go(root); },
+    onlost() { pauseGame(); G.UI.touchVisible(shown('hud')); },
+    onpanel(open) { if (open) pauseGame(); },
+    onmode(on) {
+      letGo(); if (on) G.Audio.init();
+      G.UI.touchVisible(shown('hud'));
+      hudHelp.textContent = on ? [G.key('J') + ' punch', G.key('K') + ' kick', G.key('L') + ' special', G.key('Space') + ' dodge', G.key('E') + ' interact', G.key('N') + ' notebook', G.key('Esc') + ' menu'].join(' · ') : HELP;
+      document.querySelector('.bar b.sp').textContent = G.key('L');
+    },
+    rows: [['Move', 'Left stick or d-pad', 'WASD or arrows'], ['Punch combo', '{2}', 'J'], ['Mtaa Kick', '{3}', 'K'], ['Special when HOPE is full', '{5} or {7}', 'L'], ['Dodge roll', '{1}', 'Space'], ['Interact, warn, enter', '{0}', 'E'],
+      ['Civic Notebook', '{4}', 'N'], ['Zoom', 'Right stick up / down', '+ / -'], ['Menus', 'Stick, {ok} choose, {back} close', 'Arrows and Enter, Esc close'], ['Pause', '{9}', 'Esc'], ['Sound', '{11}', 'M'], ['Skip the guided first day', '{10}', 'Click Skip guide'], ['This list', '{8}', 'F2']],
+    frame(list, dt, root) {
+      if (!list.length) return;
+      if (root || !G.S || G.S.passive) { letGo(); return; }
+      let x = 0, y = 0, z = 0; for (const p of list) { x += p.x; y += p.y; z += p.ry; }
+      if (Math.hypot(x, y) > 0.05) { padStick = true; G.stick.active = true; const m = Math.max(1, Math.hypot(x, y)); G.stick.x = x / m; G.stick.y = y / m; } else letGo();
+      if (Math.abs(z) > 0.3) G.zoomMul = G.clamp(G.zoomMul * (1 - z * dt * 0.9), 0.6, 1.8);
+      const tap = { 2: 'j', 3: 'k', 5: 'l', 7: 'l', 1: ' ', 0: 'e', 4: 'n', 9: 'escape', 11: 'm' };
+      if (G.Tutorial && G.Tutorial.active() && list.some((p) => p.hit[10])) G.Tutorial.skip();
+      for (const i in tap) if (list.some((p) => p.hit[i])) G.pressed[tap[i]] = true;
+    },
+  });
   const start = () => { G.Game.toTitle(); requestAnimationFrame(frame); };
   let started = false;
   const once = () => { if (!started) { started = true; start(); } };
