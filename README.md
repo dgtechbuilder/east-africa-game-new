@@ -52,6 +52,17 @@ It opens full screen in landscape. `sw.js` saves every game file the first time 
 | E | Interact: enter buildings, warn youths about red flags, put out fires |
 | N / Esc / M / + − | Civic Notebook / menu / mute / zoom (the on-screen ☰ button opens the menu) |
 
+## Street skills and goon types
+
+Between waves in **Not For Sale** and **Linda Mtaa** you pick one of three street skills (`js/upgrades.js`). They last for
+the run, a second pick makes one stronger, and an effect on one move carries over to every move that lands: Pili Pili
+burns whatever Chapati Slam, Boda Slide or the shockwave hits.
+
+From wave 2 some hired goons need a different answer: **shield goons** shrug off punches (kick them), **runners** slip
+under kicks (punch them) and **stone throwers** are weak up close (dodge in). You can also dodge out of any punch or kick
+that landed. Losing screens show how close you came, and *Screen effects* in the pause menu turns shake down or off
+(`js/feel.js`, shared with Kunta's other web games).
+
 ## How the fight and the sim connect
 
 * **Budget split** (Ministry) → money that reaches each sector, minus **leakage** set by corruption.

@@ -1178,7 +1178,7 @@
     v.ox += (tox - v.ox) * 0.12; v.oy += (toy - v.oy) * 0.12;
     const baseZoom = G.clamp(Math.min(w / 1000, h / 640) * 1.08, 0.6, 1.6) * (G.zoomMul || 1);
     v.zoom = baseZoom;
-    const sh = FX.shake;
+    const sh = Feel.shake(FX.shake);
     const sx = sh ? (Math.random() - 0.5) * sh : 0, sy = sh ? (Math.random() - 0.5) * sh : 0;
     v.cx += sx; v.cy += sy;
 
