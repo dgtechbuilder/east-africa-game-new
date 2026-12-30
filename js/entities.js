@@ -760,6 +760,9 @@
     } else if (pr.kind === 'mic') {
       ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(0, -4 * z, 7 * z, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-2.5 * z, 0, 5 * z, 12 * z);
       ctx.fillStyle = '#888'; ctx.beginPath(); ctx.arc(-2 * z, -6 * z, 2.5 * z, 0, Math.PI * 2); ctx.fill();
+    } else if (pr.kind === 'stone') {
+      ctx.rotate(pr.spin); ctx.fillStyle = '#7d7468'; ctx.strokeStyle = '#3f3a33'; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(-8 * z, 2 * z); ctx.lineTo(-4 * z, -7 * z); ctx.lineTo(5 * z, -6 * z); ctx.lineTo(8 * z, 1 * z); ctx.lineTo(2 * z, 7 * z); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (pr.kind === 'cash') {
       ctx.rotate(pr.spin); ctx.fillStyle = '#27ae60'; ctx.fillRect(-12 * z, -6 * z, 24 * z, 12 * z); ctx.fillStyle = '#f1c40f'; ctx.fillText('Sh', 0, 1);
     }

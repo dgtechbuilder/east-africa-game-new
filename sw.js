@@ -3,7 +3,7 @@
    saved copy used when the network is slow or gone. Google Fonts: saved copy first, refreshed
    in the background. tests/pwa.test.js checks that APP_FILES lists every file the page loads. */
 'use strict';
-const CACHE = 'mwananchi-v3';
+const CACHE = 'mwananchi-v4';
 const FONT_CACHE = 'mwananchi-fonts-v1';
 const NETWORK_WAIT_MS = 3500;
 const APP_FILES = [
@@ -21,7 +21,9 @@ const APP_FILES = [
   'js/lang/sw-game.js',
   'js/lang/sw-ui.js',
   'js/lang/sw-pad.js',
+  'js/lang/sw-upgrades.js',
   'js/pad.js',
+  'js/feel.js',
   'js/engine.js',
   'js/lighting.js',
   'js/data.js',
@@ -30,6 +32,7 @@ const APP_FILES = [
   'js/entities.js',
   'js/game.js',
   'js/ui.js',
+  'js/upgrades.js',
   'js/tutorial.js',
   'js/pwa.js',
   'js/main.js',
