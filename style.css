@@ -373,3 +373,18 @@ input[type=range] { width: 100%; accent-color: var(--accent2); height: 22px; }
   #coach { bottom: 12px; width: min(92vw - 330px, 360px); min-width: 46vw; font-size: 12.5px; padding: 7px 10px 8px; }
   #coach .coach-step { font-size: 10px; }
 }
+
+/* street skills (js/upgrades.js) */
+.up-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.up-card { border: 0; border-radius: 14px; padding: 12px 10px; background: var(--card2); box-shadow: 0 4px 0 #cfd5e1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: inherit; color: inherit; cursor: pointer; }
+.up-card:hover, .up-card:focus-visible { background: #fff7e0; transform: translateY(-2px); }
+.up-card span { font-size: 30px; line-height: 1.1; }
+.up-card b { font-size: 16px; }
+.up-card em { font-style: normal; font-size: 12px; font-weight: 700; background: #24304a; color: #fff; border-radius: 99px; padding: 1px 9px; }
+.up-card small { font-size: 13px; line-height: 1.35; }
+.up-card i { font-style: normal; font-size: 12px; font-weight: 700; color: #a04000; }
+#up-hud { display: flex; flex-wrap: wrap; gap: 3px; }
+#up-hud span { background: rgba(20,24,36,0.65); color: #fff; border-radius: 7px; padding: 1px 5px; font-size: 14px; }
+#up-hud b { font-size: 10px; margin-left: 2px; }
+@media (max-height: 420px) { .up-card { padding: 7px 8px; gap: 2px; } .up-card span { font-size: 22px; } .up-card small { font-size: 12px; } .up-pick p.muted { display: none; } }
+@media (max-width: 560px) { .up-row { grid-template-columns: 1fr; } .up-card { padding: 9px; } }
