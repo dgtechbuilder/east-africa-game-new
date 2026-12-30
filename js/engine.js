@@ -266,7 +266,9 @@
   const PADKEY = { j: 2, k: 3, l: 5, ' ': 1, space: 1, e: 0, n: 4, esc: 9 };
   const padOn = () => !!(window.Pad && Pad.active);
   G.key = (k) => { const i = PADKEY[k.toLowerCase()]; return padOn() && i !== undefined ? Pad.name(i) : k; };
-  G.keyText = (s) => !padOn() ? s : String(s).replace(/<kbd>WASD<\/kbd>\/<kbd>Arrows<\/kbd>/g, '<kbd>Left stick</kbd>').replace(/<kbd>(\w+)<\/kbd>/g, (m, k) => '<kbd>' + G.key(k) + '</kbd>').replace(/\b(press) ([EN])\b/gi, (m, p, k) => p + ' ' + G.key(k)).replace('Fight (keyboard)', 'Fight (controller)');
+  // (also matches the Kiswahili wording: Mishale = arrows, bonyeza = press, Pigana (kibodi) = Fight (keyboard))
+  const L = (t) => (G.L ? G.L(t) : t);
+  G.keyText = (s) => !padOn() ? s : String(s).replace(/<kbd>WASD<\/kbd>\/<kbd>(Arrows|Mishale)<\/kbd>/g, () => '<kbd>' + L('Left stick') + '</kbd>').replace(/<kbd>(\w+)<\/kbd>/g, (m, k) => '<kbd>' + G.key(k) + '</kbd>').replace(/\b(press|bonyeza) ([EN])\b/gi, (m, p, k) => p + ' ' + G.key(k)).replace('Fight (keyboard)', 'Fight (controller)').replace('Pigana (kibodi)', 'Pigana (kidhibiti)');
 
   // touch joystick state (filled by ui.js)
   G.stick = { x: 0, y: 0, active: false };

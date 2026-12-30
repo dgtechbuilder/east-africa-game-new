@@ -6,6 +6,8 @@
 // 8 select, 9 start, 10/11 stick clicks, 12-15 d-pad up / down / left / right.
 (function () {
   'use strict';
+  // Text goes through the game's translator (window.G.L) when the game has one, so this shared file still works in games without it.
+  const G = { L: (s, p) => (window.G && window.G.L ? window.G.L(s, p) : (p ? String(s).replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m)) : s)) };
   const NAMES = {
     xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS'],
     ps: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3'],
@@ -15,12 +17,12 @@
   // [test on the id string, label family, friendly name]; first match wins
   const FAMILIES = [
     [/2dc8|8bitdo/i, 'generic', '8BitDo controller'],
-    [/358a|backbone/i, 'xbox', 'Backbone controller'],
-    [/1532|razer|kishi/i, 'xbox', 'Razer controller'],
-    [/3537|gamesir/i, 'xbox', 'GameSir controller'],
-    [/054c|dualsense|dualshock|playstation|ps[345]\b/i, 'ps', 'PlayStation controller'],
-    [/057e|joy-?con|pro controller|nintendo|switch/i, 'switch', 'Nintendo Switch controller'],
-    [/045e|xbox|xinput/i, 'xbox', 'Xbox controller'],
+    [/358a|backbone/i, 'xbox', G.L('Backbone controller')],
+    [/1532|razer|kishi/i, 'xbox', G.L('Razer controller')],
+    [/3537|gamesir/i, 'xbox', G.L('GameSir controller')],
+    [/054c|dualsense|dualshock|playstation|ps[345]\b/i, 'ps', G.L('PlayStation controller')],
+    [/057e|joy-?con|pro controller|nintendo|switch/i, 'switch', G.L('Nintendo Switch controller')],
+    [/045e|xbox|xinput/i, 'xbox', G.L('Xbox controller')],
   ];
   const DEAD = 0.18, KEY = 'kunta-pad-maps.v1';
   const b = (i) => ({ b: i }), a = (i, s) => ({ a: i, s });
@@ -59,7 +61,7 @@
   }
   function identify(id) {
     for (const [re, fam, name] of FAMILIES) if (re.test(id)) return { fam, label: name };
-    return { fam: 'generic', label: 'USB controller' };
+    return { fam: 'generic', label: G.L('USB controller') };
   }
   function layoutFor(gp) {
     if (maps[gp.id]) return maps[gp.id];
@@ -139,7 +141,7 @@
         slots.set(gp.index, st); read(gp, st); st.hit = new Array(16).fill(false); st.raw = gp;
         Pad.list = [...slots.values()];
         const odd = gp.mapping !== 'standard' && !maps[gp.id];
-        chip(`${who.label} connected${Pad.list.length > 1 ? ' · Player ' + Pad.list.length : ''}`, odd ? 'Buttons mixed up? Set it up' : `${NAMES[who.fam][8]} shows the controls`, odd ? () => startWizard(st) : openPanel, odd ? 12 : 4);
+        chip(G.L('{who} connected', { who: who.label }) + (Pad.list.length > 1 ? G.L(' · Player {n}', { n: Pad.list.length }) : ''), odd ? G.L('Buttons mixed up? Set it up') : G.L('{button} shows the controls', { button: NAMES[who.fam][8] }), odd ? () => startWizard(st) : openPanel, odd ? 12 : 4);
         continue;
       }
       st.raw = gp; read(gp, st);
@@ -147,7 +149,7 @@
     }
     for (const [i, st] of slots) if (!seen.has(i)) {
       slots.delete(i); Pad.list = [...slots.values()];
-      chip(`${st.label} disconnected`, 'Turn it back on, or use touch or keys', null, 5);
+      chip(G.L('{who} disconnected', { who: st.label }), G.L('Turn it back on, or use touch or keys'), null, 5);
       if (wizard && wizard.st === st) endWizard();
       if (!Pad.list.length) setMode(false);
       if (opts.onlost) opts.onlost();
@@ -318,25 +320,25 @@
     if (opts.onpanel) opts.onpanel(true);
     const [o, box] = overlay(); panel = o;
     const p = Pad.list[0];
-    box.appendChild(make('h2', '', 'Controls'));
-    box.appendChild(make('p', '', Pad.blocked ? 'This browser or viewer does not let the page use controllers. Open the game in its own tab in Chrome, Edge or Safari. Touch and keyboard work here.'
-      : p ? Pad.list.map((q, i) => `Player ${i + 1}: ${q.label}`).join(' · ')
-        : 'No controller yet. Connect one by Bluetooth or USB, then press any button on it. Xbox, PlayStation, Switch, 8BitDo and clip-on phone controllers all work.'));
-    const t = make('table'), h = make('tr'); [ 'Action', p ? p.label.replace(' controller', '') : 'Controller', 'Keyboard'].forEach((s) => h.appendChild(make('th', '', s))); t.appendChild(h);
+    box.appendChild(make('h2', '', G.L('Controls')));
+    box.appendChild(make('p', '', Pad.blocked ? G.L('This browser or viewer does not let the page use controllers. Open the game in its own tab in Chrome, Edge or Safari. Touch and keyboard work here.')
+      : p ? Pad.list.map((q, i) => G.L('Player {n}: {who}', { n: i + 1, who: q.label })).join(' · ')
+        : G.L('No controller yet. Connect one by Bluetooth or USB, then press any button on it. Xbox, PlayStation, Switch, 8BitDo and clip-on phone controllers all work.')));
+    const t = make('table'), h = make('tr'); [G.L('Action'), p ? p.label.replace(/ controller$|^Kidhibiti cha /, '') : G.L('Controller'), G.L('Keyboard')].forEach((s) => h.appendChild(make('th', '', s))); t.appendChild(h);
     const say = (s) => String(s).replace(/\{(\d+)\}/g, (_, n) => Pad.name(+n)).replace('{ok}', Pad.okName()).replace('{back}', Pad.backName());
     for (const r of (typeof opts.rows === 'function' ? opts.rows() : opts.rows) || []) { const tr = make('tr'); [r[0], say(r[1]), r[2]].forEach((s) => tr.appendChild(make('td', '', s))); t.appendChild(tr); }
     box.appendChild(t);
     const row = make('div', 'pad-row'); box.appendChild(row);
-    button(row, 'Back to the game', closePanel);
-    if (p) button(row, 'Buttons mixed up? Set it up', () => { const st = Pad.list[0]; closePanel(); if (st) startWizard(st); }, true);
-    if (p && maps[p.id]) button(row, 'Use the standard layout', () => { delete maps[p.id]; saveMaps(); closePanel(); chip('Standard layout restored', '', null, 3); }, true);
+    button(row, G.L('Back to the game'), closePanel);
+    if (p) button(row, G.L('Buttons mixed up? Set it up'), () => { const st = Pad.list[0]; closePanel(); if (st) startWizard(st); }, true);
+    if (p && maps[p.id]) button(row, G.L('Use the standard layout'), () => { delete maps[p.id]; saveMaps(); closePanel(); chip(G.L('Standard layout restored'), '', null, 3); }, true);
     nav.clear(); nav.root = panel; if (Pad.active) nav.keep(panel);
   }
   // An on-screen keyboard, so names and numbers can be typed with a controller
   function openKeys(input, onDone) {
     if (keysUi) return;
     const [o, box] = overlay(); box.classList.add('pad-keys');
-    const num = /numeric|decimal|tel/.test(input.inputMode) || /number|tel/.test(input.type), lab = input.getAttribute('aria-label') || input.placeholder || 'Type here';
+    const num = /numeric|decimal|tel/.test(input.inputMode) || /number|tel/.test(input.type), lab = input.getAttribute('aria-label') || input.placeholder || G.L('Type here');
     box.appendChild(make('h2', '', lab)); const show = make('p', 'pad-big', ''); box.appendChild(show);
     let up = !input.value;
     const max = input.maxLength > 0 ? input.maxLength : 60, grid = make('div', 'pad-grid'), letters = [];
@@ -347,33 +349,33 @@
     const row = make('div', 'pad-row'); box.appendChild(row);
     const rub = () => { put(input, input.value.slice(0, -1)); up = !input.value; paint(); };
     const done = () => { o.remove(); keysUi = null; nav.clear(); neutral = 1; const back = opts.menu && opts.menu(); if (back && back.contains(input)) nav.set(input, back); if (input.getAttribute('role') === 'combobox') input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true })); if (onDone) onDone(); };
-    button(row, 'Done', done); if (!num) { button(row, 'Space', () => add(' '), true); button(row, 'Aa', () => { up = !up; paint(); }, true); }
-    button(row, 'Delete', rub, true);
-    box.appendChild(make('p', '', `${Pad.okName()} types, ${Pad.backName()} deletes, ${Pad.name(9)} finishes`));
+    button(row, G.L('Done'), done); if (!num) { button(row, G.L('Space'), () => add(' '), true); button(row, 'Aa', () => { up = !up; paint(); }, true); }
+    button(row, G.L('Delete'), rub, true);
+    box.appendChild(make('p', '', G.L('{ok} types, {back} deletes, {fin} finishes', { ok: Pad.okName(), back: Pad.backName(), fin: Pad.name(9) })));
     keysUi = { o, rub, done }; paint(); nav.clear(); nav.root = o;
   }
   function closePanel() { if (!panel) return; panel.remove(); panel = null; nav.clear(); neutral = 1; if (opts.onpanel) opts.onpanel(false); }
 
-  const STEPS = [['the bottom face button', 'btn', 0], ['the right face button', 'btn', 1], ['the left face button', 'btn', 2], ['the top face button', 'btn', 3],
-    ['the left bumper', 'btn', 4], ['the right bumper', 'btn', 5], ['the left trigger', 'btn', 6], ['the right trigger', 'btn', 7], ['Select, View or minus', 'btn', 8], ['Start, Menu or plus', 'btn', 9],
-    ['the left stick to the right', 'ax', 0], ['the left stick down', 'ax', 1], ['the right stick to the right', 'ax', 2], ['the right stick down', 'ax', 3]];
+  const STEPS = [[G.L('the bottom face button'), 'btn', 0], [G.L('the right face button'), 'btn', 1], [G.L('the left face button'), 'btn', 2], [G.L('the top face button'), 'btn', 3],
+    [G.L('the left bumper'), 'btn', 4], [G.L('the right bumper'), 'btn', 5], [G.L('the left trigger'), 'btn', 6], [G.L('the right trigger'), 'btn', 7], [G.L('Select, View or minus'), 'btn', 8], [G.L('Start, Menu or plus'), 'btn', 9],
+    [G.L('the left stick to the right'), 'ax', 0], [G.L('the left stick down'), 'ax', 1], [G.L('the right stick to the right'), 'ax', 2], [G.L('the right stick down'), 'ax', 3]];
   function startWizard(st) {
     const [o, box] = overlay();
     if (opts.onpanel) opts.onpanel(true);
     wizard = { st, o, i: 0, wait: true, rest: null, map: { btn: new Array(12).fill(null), ax: [9999, 9999, 9999, 9999], hat: 9 } };
-    box.appendChild(make('h2', '', 'Set up this controller')); wizard.count = make('p', '', ''); box.appendChild(wizard.count);
+    box.appendChild(make('h2', '', G.L('Set up this controller'))); wizard.count = make('p', '', ''); box.appendChild(wizard.count);
     wizard.big = make('p', 'pad-big', ''); box.appendChild(wizard.big);
     const row = make('div', 'pad-row'); box.appendChild(row);
-    button(row, 'Skip, it has none', () => next(null)); button(row, 'Cancel', endWizard, true);
+    button(row, G.L('Skip, it has none'), () => next(null)); button(row, G.L('Cancel'), endWizard, true);
     show();
   }
-  function show() { const s = STEPS[wizard.i]; wizard.count.textContent = `Step ${wizard.i + 1} of ${STEPS.length}. Let go of everything between steps.`; wizard.big.textContent = (s[1] === 'ax' ? 'Push ' : 'Press ') + s[0]; }
+  function show() { const s = STEPS[wizard.i]; wizard.count.textContent = G.L('Step {n} of {total}. Let go of everything between steps.', { n: wizard.i + 1, total: STEPS.length }); wizard.big.textContent = s[1] === 'ax' ? G.L('Push {what}', { what: s[0] }) : G.L('Press {what}', { what: s[0] }); }
   function next(m) {
     const [, kind, n] = STEPS[wizard.i]; if (m) wizard.map[kind][n] = m;
     wizard.wait = true; wizard.i++;
     if (wizard.i < STEPS.length) { show(); return; }
     // a pad the browser already knows keeps its own d-pad numbers
-    maps[wizard.st.id] = Object.assign(wizard.map, wizard.st.raw.mapping === 'standard' ? { hat: undefined, dbtn: true } : {}); saveMaps(); endWizard(); chip('Controller saved', 'It will be remembered on this device', null, 4);
+    maps[wizard.st.id] = Object.assign(wizard.map, wizard.st.raw.mapping === 'standard' ? { hat: undefined, dbtn: true } : {}); saveMaps(); endWizard(); chip(G.L('Controller saved'), G.L('It will be remembered on this device'), null, 4);
   }
   function endWizard() { if (!wizard) return; wizard.o.remove(); wizard = null; neutral = 1; if (opts.onpanel) opts.onpanel(false); }
   function stepWizard() {

@@ -16,7 +16,7 @@ function loadSim(seed) {
   ctx.window = ctx;
   ctx.G = { clamp: (v, a, b) => Math.max(a, Math.min(b, v)), pick: (a) => a[Math.floor(rnd() * a.length)], fmt: (x) => String(Math.round(x)) };
   vm.createContext(ctx);
-  for (const f of ['data.js', 'sim.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx, { filename: f });
+  for (const f of ['i18n.js', 'data.js', 'sim.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx, { filename: f });
   return ctx.G;
 }
 

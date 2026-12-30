@@ -22,7 +22,7 @@
       if (ev.userChoice) ev.userChoice.then(() => { if (G.UI && G.UI.refreshInstall) G.UI.refreshInstall(); });
       return;
     }
-    if (P.isIOS && G.UI) G.UI.toast('📲 Tap the Share button, then "Add to Home Screen". The game then plays offline too.', 'info', 7);
+    if (P.isIOS && G.UI) G.UI.toast(G.L('📲 Tap the Share button, then "Add to Home Screen". The game then plays offline too.'), 'info', 7);
   };
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -32,7 +32,7 @@
   });
   window.addEventListener('appinstalled', () => {
     P.prompt = null;
-    if (G.UI) { G.UI.toast('📲 Installed! Mwananchi is on your home screen and plays offline.', 'good', 5); if (G.UI.refreshInstall) G.UI.refreshInstall(); }
+    if (G.UI) { G.UI.toast(G.L('📲 Installed! Mwananchi is on your home screen and plays offline.'), 'good', 5); if (G.UI.refreshInstall) G.UI.refreshInstall(); }
   });
 
   if ('serviceWorker' in nav && /^https?:$/.test(location.protocol)) {

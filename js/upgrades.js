@@ -11,16 +11,16 @@
 
   // ---------- the skills. `lv` is 1 or 2: a second pick of the same skill makes it stronger. ----------
   Up.LIST = [
-    { id: 'pili', icon: '🌶️', name: 'Pili Pili', tag: 'Spice', desc: 'Every hit burns for 3 seconds.', two: 'Burns twice as hard.', pairs: ['ring', 'slide', 'loud'] },
-    { id: 'spill', icon: '🍲', name: 'Pot Spill', tag: 'Spice', need: 'pili', desc: 'A burning goon who goes down splashes pili on everyone close by.', two: 'Bigger splash.', pairs: ['pili'] },
-    { id: 'ring', icon: '👊', name: 'Chapati Slam', tag: 'Fists', desc: 'The uppercut at the end of a combo knocks down everyone around the target.', two: 'Wider and harder.', pairs: ['pili', 'chat'] },
-    { id: 'bowl', icon: '🚐', name: 'Matatu Kick', tag: 'Fists', desc: 'Your kick sends its target into the goons behind.', two: 'Hits harder.', pairs: ['pili', 'turbo'] },
-    { id: 'slide', icon: '🛵', name: 'Boda Slide', tag: 'Boda', desc: 'Dodge through goons to knock them over.', two: 'More damage.', pairs: ['pili', 'turbo'] },
-    { id: 'turbo', icon: '⚡', name: 'Turbo', tag: 'Boda', desc: 'Your next hit after a dodge does double damage.', two: 'Triple damage.', pairs: ['bowl', 'slide'] },
-    { id: 'loud', icon: '📢', name: 'Loudspeaker', tag: 'Sauti', desc: 'Your shockwave reaches 40% further and keeps goons down longer.', two: 'Even further.', pairs: ['chat', 'hash'] },
-    { id: 'chat', icon: '💬', name: 'Group Chat', tag: 'Sauti', desc: 'Goons hit by your shockwave take 50% more from everything for 6 seconds.', two: '90% more.', pairs: ['loud', 'ring'] },
-    { id: 'hash', icon: '#️⃣', name: 'Trending', tag: 'Sauti', desc: 'HOPE fills 50% faster, so shockwaves come sooner.', two: 'Faster still.', pairs: ['loud', 'chat'] },
-    { id: 'thermos', icon: '☕', name: "Mama's Thermos", tag: 'Care', desc: 'Get 3 health back for every goon you beat.', two: '6 health each.', pairs: ['spill', 'ring'] },
+    { id: 'pili', icon: '🌶️', name: G.L('Pili Pili'), tag: G.L('Spice'), desc: G.L('Every hit burns for 3 seconds.'), two: G.L('Burns twice as hard.'), pairs: ['ring', 'slide', 'loud'] },
+    { id: 'spill', icon: '🍲', name: G.L('Pot Spill'), tag: G.L('Spice'), need: 'pili', desc: G.L('A burning goon who goes down splashes pili on everyone close by.'), two: G.L('Bigger splash.'), pairs: ['pili'] },
+    { id: 'ring', icon: '👊', name: G.L('Chapati Slam'), tag: G.L('Fists'), desc: G.L('The uppercut at the end of a combo knocks down everyone around the target.'), two: G.L('Wider and harder.'), pairs: ['pili', 'chat'] },
+    { id: 'bowl', icon: '🚐', name: G.L('Matatu Kick'), tag: G.L('Fists'), desc: G.L('Your kick sends its target into the goons behind.'), two: G.L('Hits harder.'), pairs: ['pili', 'turbo'] },
+    { id: 'slide', icon: '🛵', name: G.L('Boda Slide'), tag: G.L('Boda'), desc: G.L('Dodge through goons to knock them over.'), two: G.L('More damage.'), pairs: ['pili', 'turbo'] },
+    { id: 'turbo', icon: '⚡', name: G.L('Turbo'), tag: G.L('Boda'), desc: G.L('Your next hit after a dodge does double damage.'), two: G.L('Triple damage.'), pairs: ['bowl', 'slide'] },
+    { id: 'loud', icon: '📢', name: G.L('Loudspeaker'), tag: G.L('Sauti'), desc: G.L('Your shockwave reaches 40% further and keeps goons down longer.'), two: G.L('Even further.'), pairs: ['chat', 'hash'] },
+    { id: 'chat', icon: '💬', name: G.L('Group Chat'), tag: G.L('Sauti'), desc: G.L('Goons hit by your shockwave take 50% more from everything for 6 seconds.'), two: G.L('90% more.'), pairs: ['loud', 'ring'] },
+    { id: 'hash', icon: '#️⃣', name: G.L('Trending'), tag: G.L('Sauti'), desc: G.L('HOPE fills 50% faster, so shockwaves come sooner.'), two: G.L('Faster still.'), pairs: ['loud', 'chat'] },
+    { id: 'thermos', icon: '☕', name: G.L("Mama's Thermos"), tag: G.L('Care'), desc: G.L('Get 3 health back for every goon you beat.'), two: G.L('6 health each.'), pairs: ['spill', 'ring'] },
   ];
   const byId = (id) => Up.LIST.find((u) => u.id === id);
   const lv = (S, id) => (S && S.up && S.up[id]) || 0;
@@ -50,10 +50,10 @@
   Up.pick = function (S, cb) {
     const offer = Up.offer(S);
     if (!offer.length) { cb(); return; }
-    const w = UI.modal(`<h2>Pick a street skill</h2><p class="muted">It lasts until this run ends. Skills carry over to every move that lands.</p>
+    const w = UI.modal(`<h2>${G.L('Pick a street skill')}</h2><p class="muted">${G.L('It lasts until this run ends. Skills carry over to every move that lands.')}</p>
       <div class="up-row">${offer.map((u) => {
         const has = lv(S, u.id), mate = u.pairs.map(byId).filter((o) => lv(S, o.id));
-        return `<button class="up-card" data-up="${u.id}"><span>${u.icon}</span><b>${u.name}${has ? ' II' : ''}</b><em>${u.tag}</em><small>${has ? u.two : u.desc}</small>${mate.length ? `<i>Works with ${mate.map((o) => o.name).join(' and ')}</i>` : ''}</button>`;
+        return `<button class="up-card" data-up="${u.id}"><span>${u.icon}</span><b>${u.name}${has ? ' II' : ''}</b><em>${u.tag}</em><small>${has ? u.two : u.desc}</small>${mate.length ? `<i>${G.L('Works with {names}', { names: mate.map((o) => o.name).join(G.L(' and ')) })}</i>` : ''}</button>`;
       }).join('')}</div>`, { size: 'wide', cls: 'up-pick' });
     let done = false;
     w.addEventListener('click', (ev) => {
@@ -73,9 +73,9 @@
 
   // ---------- goon types ----------
   Up.KINDS = {
-    shield: { icon: '🛡️', tell: 'Shield goon: punches bounce off. Kick him!', look: { shirt: '#5d6d7e', hatColor: '#34495e', hat: 'cap', shirtText: 'NO\nPUNCH' } },
-    quick: { icon: '💨', tell: 'Runner: he slips under kicks. Punch him!', look: { shirt: '#2ecc71', hatColor: '#1e8449', hat: 'beanie', shirtText: 'FAST' } },
-    stone: { icon: '🪨', tell: 'Stone thrower: weak up close. Dodge in!', look: { shirt: '#a0673a', hatColor: '#6e4422', hat: 'cap', shirtText: 'MAWE' } },
+    shield: { icon: '🛡️', tell: G.L('Shield goon: punches bounce off. Kick him!'), look: { shirt: '#5d6d7e', hatColor: '#34495e', hat: 'cap', shirtText: G.L('NO\nPUNCH') } },
+    quick: { icon: '💨', tell: G.L('Runner: he slips under kicks. Punch him!'), look: { shirt: '#2ecc71', hatColor: '#1e8449', hat: 'beanie', shirtText: G.L('FAST') } },
+    stone: { icon: '🪨', tell: G.L('Stone thrower: weak up close. Dodge in!'), look: { shirt: '#a0673a', hatColor: '#6e4422', hat: 'cap', shirtText: G.L('MAWE') } },
   };
   function makeKind(e, kind) {
     const K = Up.KINDS[kind];
@@ -122,28 +122,28 @@
     if (e.dead) return;
     const kick = src && src.atk === 'kick', special = src && src.atk === 'special' && !a.sec;
     if (!a.sec && src) src.landed = S.t;
-    if (src && src.turboT > 0 && !a.sec) { dmg *= 1 + lv(S, 'turbo'); src.turboT = 0; FX.text(src.x, src.y, 2.5, 'TURBO!', '#f1c40f', 16); }
+    if (src && src.turboT > 0 && !a.sec) { dmg *= 1 + lv(S, 'turbo'); src.turboT = 0; FX.text(src.x, src.y, 2.5, G.L('TURBO!'), '#f1c40f', 16); }
     if (e.markT > S.t) dmg *= 1 + 0.1 + 0.4 * lv(S, 'chat');
     // the wrong answer still lands, but only just
     if (!a.sec && !special && e.kind2 === 'shield' && e.guard) {
       const front = Math.abs(G.angDiff(e.yaw, Math.atan2(src.y - e.y, src.x - e.x))) < 1.7;
-      if (kick) { e.guard = false; FX.text(e.x, e.y, 2.5, 'SHIELD BROKEN!', '#f1c40f', 17); FX.burst(e.x, e.y, 1.1, 14, ['#bdc3c7', '#7f8c8d', '#fff'], 5); }
+      if (kick) { e.guard = false; FX.text(e.x, e.y, 2.5, G.L('SHIELD BROKEN!'), '#f1c40f', 17); FX.burst(e.x, e.y, 1.1, 14, ['#bdc3c7', '#7f8c8d', '#fff'], 5); }
       else if (front) {
         const h = e.heavy; e.heavy = true; // no stagger: he walks through it
         damage(e, dmg * 0.2, src, Object.assign({}, a, { down: false, kb: 1 }), S); e.heavy = h;
-        FX.text(e.x, e.y, 2.5, 'BLOCKED! KICK', '#bdc3c7', 14); return;
+        FX.text(e.x, e.y, 2.5, G.L('BLOCKED! KICK'), '#bdc3c7', 14); return;
       }
     }
     if (!a.sec && kick && e.kind2 === 'quick' && e.state !== 'down') {
       damage(e, dmg * 0.25, src, Object.assign({}, a, { down: false, heavy: false, kb: 2 }), S);
-      FX.text(e.x, e.y, 2.5, 'TOO SLOW! PUNCH', '#2ecc71', 14); return;
+      FX.text(e.x, e.y, 2.5, G.L('TOO SLOW! PUNCH'), '#2ecc71', 14); return;
     }
     if (e.kind2 === 'stone' && !a.sec) dmg *= 1.3;
     damage(e, dmg, src, a, S);
 
     if (lv(S, 'pili') && !e.dead) { e.burnT = 3; e.burnTick = e.burnTick || 0.5; }
     if (e.dead) return; // the splash on knock-out is in C.kill
-    if (special) { if (lv(S, 'loud') && !e.boss && e.state === 'down') e.st = 1 + 0.8 * lv(S, 'loud'); if (lv(S, 'chat')) { e.markT = S.t + 6; FX.text(e.x, e.y, 2.6, 'SEEN ✓✓', '#3498db', 13); } }
+    if (special) { if (lv(S, 'loud') && !e.boss && e.state === 'down') e.st = 1 + 0.8 * lv(S, 'loud'); if (lv(S, 'chat')) { e.markT = S.t + 6; FX.text(e.x, e.y, 2.6, G.L('SEEN ✓✓'), '#3498db', 13); } }
   };
   // moves with an area effect do it once per swing, from the first goon they hit
   const attack = C.playerAttack;
@@ -221,24 +221,23 @@
     const w = UI.stack[UI.stack.length - 1], row = w && w.querySelector('.row.right');
     if (row) row.insertAdjacentHTML('beforebegin', Feel.barHTML(Object.assign({ color: '#e67e22', back: 'rgba(0,0,0,.12)' }, o)));
   }
-  const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const over = UI.showRescueOver;
   UI.showRescueOver = function (S) {
     over(S);
     const n = S.wave - 1, r = Feel.best('mwananchi-rescue', n), goal = Math.max(r.before || 0, n);
     addBar({ value: goal ? n / goal : 0, best: r.before ? r.before / Math.max(goal, 1) : null,
-      label: r.isNew && r.before !== null ? 'New best: ' + many(n, 'wave') + '!' : r.before > n ? many(r.before - n, 'wave') + ' short of your best' : n ? 'Level with your best: ' + many(n, 'wave') : 'Beat the first wave to set a best' });
+      label: r.isNew && r.before !== null ? (n === 1 ? G.L('New best: {n} wave!', { n: n }) : G.L('New best: {n} waves!', { n: n })) : r.before > n ? (r.before - n === 1 ? G.L('{n} wave short of your best', { n: r.before - n }) : G.L('{n} waves short of your best', { n: r.before - n })) : n ? (n === 1 ? G.L('Level with your best: {n} wave', { n: n }) : G.L('Level with your best: {n} waves', { n: n })) : G.L('Beat the first wave to set a best') });
   };
   const dover = UI.showDefenceOver;
   if (dover) UI.showDefenceOver = function (S, win) {
     dover(S, win);
     const N = Game.DEF_WAVES, n = win ? N : S.def.wave - 1, r = Feel.best('mwananchi-defence', n);
-    if (!win) addBar({ value: n / N, best: r.before !== null ? r.before / N : null, label: many(N - n, 'swarm') + ' left to beat' });
+    if (!win) addBar({ value: n / N, best: r.before !== null ? r.before / N : null, label: (N - n === 1 ? G.L('{n} swarm left to beat', { n: N - n }) : G.L('{n} swarms left to beat', { n: N - n })) });
   };
   const retry = UI.showBossRetry;
   UI.showBossRetry = function () {
     const S = G.S, b = S.boss || S.enemies.find((e) => e.boss);
     retry();
-    if (b) { const left = Math.max(0, b.hp / b.maxHp); addBar({ value: 1 - left, label: (b.def && b.def.name ? b.def.name : 'The boss') + ' had ' + Math.ceil(left * 100) + '% left' }); }
+    if (b) { const left = Math.max(0, b.hp / b.maxHp); addBar({ value: 1 - left, label: G.L('{name} had {pct}% left', { name: b.def && b.def.name ? b.def.name : G.L('The boss'), pct: Math.ceil(left * 100) }) }); }
   };
 })();

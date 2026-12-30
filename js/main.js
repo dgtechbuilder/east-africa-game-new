@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const G = window.G;
+  G.i18nApplyData(); // Kiswahili: swap translated text into the game data before anything is drawn
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1;
@@ -80,11 +81,11 @@
     onmode(on) {
       letGo(); if (on) G.Audio.init();
       G.UI.touchVisible(shown('hud'));
-      hudHelp.textContent = on ? [G.key('J') + ' punch', G.key('K') + ' kick', G.key('L') + ' special', G.key('Space') + ' dodge', G.key('E') + ' interact', G.key('N') + ' notebook', G.key('Esc') + ' menu'].join(' · ') : HELP;
+      hudHelp.textContent = on ? G.L('{j} punch · {k} kick · {l} special · {sp} dodge · {e} interact · {n} notebook · {esc} menu', { j: G.key('J'), k: G.key('K'), l: G.key('L'), sp: G.key('Space'), e: G.key('E'), n: G.key('N'), esc: G.key('Esc') }) : HELP;
       document.querySelector('.bar b.sp').textContent = G.key('L');
     },
-    rows: [['Move', 'Left stick or d-pad', 'WASD or arrows'], ['Punch combo', '{2}', 'J'], ['Mtaa Kick', '{3}', 'K'], ['Special when HOPE is full', '{5} or {7}', 'L'], ['Dodge roll', '{1}', 'Space'], ['Interact, warn, enter', '{0}', 'E'],
-      ['Civic Notebook', '{4}', 'N'], ['Zoom', 'Right stick up / down', '+ / -'], ['Menus', 'Stick, {ok} choose, {back} close', 'Arrows and Enter, Esc close'], ['Pause', '{9}', 'Esc'], ['Sound', '{11}', 'M'], ['Skip the guided first day', '{10}', 'Click Skip guide'], ['This list', '{8}', 'F2']],
+    rows: [[G.L('Move'), G.L('Left stick or d-pad'), G.L('WASD or arrows')], [G.L('Punch combo'), '{2}', 'J'], [G.L('Mtaa Kick'), '{3}', 'K'], [G.L('Special when HOPE is full'), G.L('{5} or {7}'), 'L'], [G.L('Dodge roll'), '{1}', G.L('Space')], [G.L('Interact, warn, enter'), '{0}', 'E'],
+      [G.L('Civic Notebook'), '{4}', 'N'], [G.L('Zoom'), G.L('Right stick up / down'), '+ / -'], [G.L('Menus'), G.L('Stick, {ok} choose, {back} close'), G.L('Arrows and Enter, Esc close')], [G.L('Pause'), '{9}', G.L('Esc')], [G.L('Sound'), '{11}', 'M'], [G.L('Skip the guided first day'), '{10}', G.L('Click Skip guide')], [G.L('This list'), '{8}', 'F2']],
     frame(list, dt, root) {
       if (!list.length) return;
       if (root || !G.S || G.S.passive) { letGo(); return; }

@@ -111,9 +111,9 @@
     const leak = Sim.leak(n);
     const revenue = Sim.revenue(n), debtSvc = Sim.debtService(n), pcost = Sim.policyCost(n);
     const avail = Sim.available(n, h);
-    if (Sim.stall(n) > 0) msgs.push({ icon: '🏛️', text: 'Angry MPs stalled the budget vote: ' + Math.round(Sim.stall(n) * 100) + '% of today\'s money was never released.' });
+    if (Sim.stall(n) > 0) msgs.push({ icon: '🏛️', text: G.L('Angry MPs stalled the budget vote: {pct}% of today\'s money was never released.', { pct: Math.round(Sim.stall(n) * 100) }) });
     n.debt += n.borrow;
-    if (n.treasury < 0) { n.debt += -n.treasury * 1.1; msgs.push({ icon: '🚨', text: 'Treasury went negative — an emergency loan was taken (with extra interest).' }); n.treasury = 0; }
+    if (n.treasury < 0) { n.debt += -n.treasury * 1.1; msgs.push({ icon: '🚨', text: G.L('Treasury went negative — an emergency loan was taken (with extra interest).') }); n.treasury = 0; }
     const eff = {};
     BUDGET_KEYS.forEach((k) => (eff[k] = avail * Sim.share(n, k) * (1 - leak)));
     const perkShare = Sim.share(n, 'perks');
@@ -165,43 +165,43 @@
     // ---------- household: the day-to-day ----------
     const ledger = [];
     const add = (label, amt, icon) => { ledger.push({ label, amt: Math.round(amt), icon }); hh.wallet += Math.round(amt); };
-    if (hh.dayEarnings) ledger.push({ label: 'Cash picked up on the streets today (already in wallet)', amt: Math.round(hh.dayEarnings), icon: '🪙' });
+    if (hh.dayEarnings) ledger.push({ label: G.L('Cash picked up on the streets today (already in wallet)'), amt: Math.round(hh.dayEarnings), icon: '🪙' });
     const boda = 900 * (n.economy / 100) * (0.55 + n.roadQuality / 220);
-    add('Boda boda earnings', boda, '🏍️');
+    add(G.L('Boda boda earnings'), boda, '🏍️');
     const repairs = Math.round((100 - n.roadQuality) * 3.2);
-    if (repairs > 20) add('Bike repairs (potholes!)', -repairs, '🔧');
+    if (repairs > 20) add(G.L('Bike repairs (potholes!)'), -repairs, '🔧');
     const food = Sim.foodCost(S);
-    add('Family food (cost index ×' + n.costIndex.toFixed(2) + ')', -food, '🍚');
+    add(G.L('Family food (cost index ×{x})', { x: n.costIndex.toFixed(2) }), -food, '🍚');
     // school
     const fee = G.SCHOOL_FEES[s.fee];
     let schoolNote = '';
     if (fee > 0) {
-      if (hh.wallet >= fee) { add(hh.kid + '\'s school levy', -fee, '🏫'); hh.kidInSchool = true; }
-      else { hh.kidInSchool = false; schoolNote = 'sent home — you couldn\'t pay the levy'; }
+      if (hh.wallet >= fee) { add(G.L('{kid}\'s school levy', { kid: hh.kid }), -fee, '🏫'); hh.kidInSchool = true; }
+      else { hh.kidInSchool = false; schoolNote = G.L('sent home — you couldn\'t pay the levy'); }
     } else hh.kidInSchool = true;
-    if (s.teachers < 22 && hh.kidInSchool) schoolNote = 'went to school, but teachers are on strike';
+    if (s.teachers < 22 && hh.kidInSchool) schoolNote = G.L('went to school, but teachers are on strike');
     if (hh.kidInSchool && s.teachers >= 22) hh.kidLearning = C(hh.kidLearning + (s.quality - 25) / 14, 0, 100);
     else hh.kidLearning = C(hh.kidLearning - 1.5, 0, 100);
     // sickness
     let sick = null;
     const pSick = 0.14 + (100 - h.quality) * 0.0015 + (hh.familyHealth < 50 ? 0.1 : 0);
     if (Math.random() < pSick) {
-      const who = G.pick([hh.kid, 'Grandma', 'your partner', hh.kid]);
-      const ill = G.pick(['malaria', 'a bad cough', 'typhoid', 'a broken arm']);
+      const who = G.pick([hh.kid, G.L('Grandma'), G.L('your partner'), hh.kid]);
+      const ill = G.pick([G.L('malaria'), G.L('a bad cough'), G.L('typhoid'), G.L('a broken arm')]);
       const hfee = G.HOSP_FEES[h.fee];
       const hasMeds = Math.random() * 100 < h.medicine;
       sick = { who, ill };
       if (strike) {
         const c = Sim.price(S, 1300);
-        if (hh.wallet >= c) { add(who + ' (' + ill + '): hospital on strike → private clinic', -c, '🤒'); sick.out = 'private'; }
+        if (hh.wallet >= c) { add(G.L('{who} ({ill}): hospital on strike → private clinic', { who, ill }), -c, '🤒'); sick.out = 'private'; }
         else { hh.familyHealth -= 18; sick.out = 'untreated'; }
       } else {
         if (hh.wallet >= hfee) {
-          if (hfee) add(who + ' (' + ill + '): hospital fee', -hfee, '🏥');
+          if (hfee) add(G.L('{who} ({ill}): hospital fee', { who, ill }), -hfee, '🏥');
           if (hasMeds) { sick.out = 'treated'; hh.familyHealth += 4; }
           else {
             const c = Sim.price(S, 850);
-            if (hh.wallet >= c) { add('No drugs in stock → bought at private chemist', -c, '💊'); sick.out = 'chemist'; }
+            if (hh.wallet >= c) { add(G.L('No drugs in stock → bought at private chemist'), -c, '💊'); sick.out = 'chemist'; }
             else { hh.familyHealth -= 12; sick.out = 'nodrugs'; }
           }
         } else { hh.familyHealth -= 15; sick.out = 'untreated'; }
@@ -213,12 +213,12 @@
       const rate = n.policies.lenderRules ? 0.03 : 0.08;
       const intr = hh.debt * rate;
       hh.debt += intr;
-      ledger.push({ label: 'Loan-app interest (' + Math.round(rate * 100) + '%/day)', amt: -Math.round(intr), icon: '📱', debt: true });
-      if (hh.wallet > 400) { const pay = Math.min(hh.debt, hh.wallet - 400); hh.debt -= pay; add('Loan repayment', -pay, '📱'); }
+      ledger.push({ label: G.L('Loan-app interest ({rate}%/day)', { rate: Math.round(rate * 100) }), amt: -Math.round(intr), icon: '📱', debt: true });
+      if (hh.wallet > 400) { const pay = Math.min(hh.debt, hh.wallet - 400); hh.debt -= pay; add(G.L('Loan repayment'), -pay, '📱'); }
     }
     if (hh.wallet < 0) {
       hh.debt += -hh.wallet;
-      ledger.push({ label: 'Haraka Loans app covered the gap. (Terms apply. Many terms.)', amt: -hh.wallet, icon: '📲', debt: true });
+      ledger.push({ label: G.L('Haraka Loans app covered the gap. (Terms apply. Many terms.)'), amt: -hh.wallet, icon: '📲', debt: true });
       hh.wallet = 0;
     }
     hh.morale = C(sm(hh.morale, 30 + n.trust * 0.3 + hh.familyHealth * 0.2 + (hh.debt > 0 ? -12 : 5), 0.3), 0, 100);
@@ -230,52 +230,53 @@
     const tone = (a, b, goodUp, eps) => { const d = b - a; if (Math.abs(d) < (eps || 0.6)) return 'flat'; return (d > 0) === goodUp ? 'good' : 'bad'; };
     const pct = (k) => Math.round(Sim.share(n, k) * 100);
     const chains = [];
+    const sickP = sick ? { who: sick.who, ill: sick.ill } : null;
     const sickLine = sick ? ({
-      treated: `${sick.who} had ${sick.ill} — treated at the hospital, medicine in stock ✔`,
-      chemist: `${sick.who} had ${sick.ill} — hospital had no drugs, so you paid a private chemist`,
-      nodrugs: `${sick.who} had ${sick.ill} — no drugs and no cash. Family health ▼`,
-      private: `${sick.who} had ${sick.ill} — nurses on strike, so you paid a private clinic`,
-      untreated: `${sick.who} had ${sick.ill} — you couldn't afford care. Family health ▼`,
-    })[sick.out] : `Clinic quality ${Math.round(h.quality)} → your max HP is ${Sim.playerMaxHp(S)}`;
+      treated: () => G.L('{who} had {ill} — treated at the hospital, medicine in stock ✔', sickP),
+      chemist: () => G.L('{who} had {ill} — hospital had no drugs, so you paid a private chemist', sickP),
+      nodrugs: () => G.L('{who} had {ill} — no drugs and no cash. Family health ▼', sickP),
+      private: () => G.L('{who} had {ill} — nurses on strike, so you paid a private clinic', sickP),
+      untreated: () => G.L('{who} had {ill} — you couldn\'t afford care. Family health ▼', sickP),
+    })[sick.out]() : G.L('Clinic quality {q} → your max HP is {hp}', { q: Math.round(h.quality), hp: Sim.playerMaxHp(S) });
     chains.push({ icon: '🏥', tone: tone(before.hq, h.quality, true), steps: [
-      `Health gets ${pct('health')}% of budget → Sh ${eff.health.toFixed(1)} Bn reaches the hospital (${Math.round(leak * 100)}% leaked)`,
-      `Staff ${Math.round(h.staff)}% ${arrow(before.staff, h.staff)} · Medicine ${Math.round(h.medicine)}% ${arrow(before.medicine, h.medicine)}${strike ? ' · ⚠️ STRIKE' : ''}`,
+      G.L('Health gets {pct}% of budget → Sh {amt} Bn reaches the hospital ({leak}% leaked)', { pct: pct('health'), amt: eff.health.toFixed(1), leak: Math.round(leak * 100) }),
+      G.L('Staff {staff}% {a1} · Medicine {med}% {a2}', { staff: Math.round(h.staff), a1: arrow(before.staff, h.staff), med: Math.round(h.medicine), a2: arrow(before.medicine, h.medicine) }) + (strike ? G.L(' · ⚠️ STRIKE') : ''),
       sickLine] });
     chains.push({ icon: '📚', tone: tone(before.sq, s.quality, true), steps: [
-      `Education gets ${pct('education')}% → Sh ${eff.education.toFixed(1)} Bn reaches schools`,
-      `Teachers ${Math.round(s.teachers)}% · Meals ${Math.round(s.feeding)}%${s.chaos > 5 ? ' · Curriculum chaos!' : ''} → school quality ${Math.round(s.quality)}`,
-      `${hh.kid} ${schoolNote || 'attended class'} · learning ${Math.round(hh.kidLearning)}/100 ${arrow(before.kidLearning, hh.kidLearning, true, 0.3)}`] });
+      G.L('Education gets {pct}% → Sh {amt} Bn reaches schools', { pct: pct('education'), amt: eff.education.toFixed(1) }),
+      G.L('Teachers {t}% · Meals {m}%{chaos} → school quality {q}', { t: Math.round(s.teachers), m: Math.round(s.feeding), chaos: s.chaos > 5 ? G.L(' · Curriculum chaos!') : '', q: Math.round(s.quality) }),
+      G.L('{kid} {note} · learning {n}/100 {a}', { kid: hh.kid, note: schoolNote || G.L('attended class'), n: Math.round(hh.kidLearning), a: arrow(before.kidLearning, hh.kidLearning, true, 0.3) })] });
     chains.push({ icon: '🛣️', tone: tone(before.roadQuality, n.roadQuality, true), steps: [
-      `Roads get ${pct('roads')}% → road quality ${Math.round(n.roadQuality)} ${arrow(before.roadQuality, n.roadQuality)}`,
-      `${Sim.potholes(n)} potholes on your streets (they slow you down in fights!)`,
-      `Boda income Sh ${G.fmt(boda)}, repairs −Sh ${G.fmt(repairs)}`] });
+      G.L('Roads get {pct}% → road quality {q} {a}', { pct: pct('roads'), q: Math.round(n.roadQuality), a: arrow(before.roadQuality, n.roadQuality) }),
+      G.L('{n} potholes on your streets (they slow you down in fights!)', { n: Sim.potholes(n) }),
+      G.L('Boda income Sh {income}, repairs −Sh {repairs}', { income: G.fmt(boda), repairs: G.fmt(repairs) })] });
     chains.push({ icon: '🍚', tone: tone(before.costIndex, n.costIndex, false, 0.01), steps: [
-      `VAT ${n.taxRate.toFixed(0)}% · borrowing Sh ${n.borrow.toFixed(1)} Bn/day · debt Sh ${G.fmt(n.debt)} Bn`,
-      `Cost-of-living index ×${n.costIndex.toFixed(2)} ${arrow(before.costIndex * 100, n.costIndex * 100)}`,
-      `Your family\'s food bill: Sh ${G.fmt(food)}/day · Market prices follow`] });
+      G.L('VAT {vat}% · borrowing Sh {borrow} Bn/day · debt Sh {debt} Bn', { vat: n.taxRate.toFixed(0), borrow: n.borrow.toFixed(1), debt: G.fmt(n.debt) }),
+      G.L('Cost-of-living index ×{x} {a}', { x: n.costIndex.toFixed(2), a: arrow(before.costIndex * 100, n.costIndex * 100) }),
+      G.L('Your family\'s food bill: Sh {food}/day · Market prices follow', { food: G.fmt(food) })] });
     chains.push({ icon: '🛂', tone: tone(before.recruiterHeat, n.recruiterHeat, false), steps: [
-      `Youth Jobs ${pct('jobs')}% + Anti-Trafficking ${pct('security')}% → youth unemployment ${Math.round(n.unemployment)}% ${arrow(before.unemployment, n.unemployment)}`,
-      `Recruiter activity ${Math.round(n.recruiterHeat)}/100 · Public awareness ${Math.round(n.awareness)}/100`,
-      n.recruiterHeat > 50 ? 'Expect fake-job agents prowling the bus stage tomorrow' : 'Fewer young people being lured by fake job offers'] });
+      G.L('Youth Jobs {jobs}% + Anti-Trafficking {sec}% → youth unemployment {u}% {a}', { jobs: pct('jobs'), sec: pct('security'), u: Math.round(n.unemployment), a: arrow(before.unemployment, n.unemployment) }),
+      G.L('Recruiter activity {r}/100 · Public awareness {aw}/100', { r: Math.round(n.recruiterHeat), aw: Math.round(n.awareness) }),
+      n.recruiterHeat > 50 ? G.L('Expect fake-job agents prowling the bus stage tomorrow') : G.L('Fewer young people being lured by fake job offers')] });
     chains.push({ icon: '🔍', tone: tone(before.corruption, n.corruption, false), steps: [
-      `Oversight gets ${pct('oversight')}% · MPs\' perks ${pct('perks')}%`,
-      `Corruption ${Math.round(n.corruption)} ${arrow(before.corruption, n.corruption)} → ${Math.round(Sim.leak(n) * 100)}% of every shilling leaks`,
-      `Bosses\' Impunity armour: ${Math.round(Sim.impunity(n) * 100)}% (your punches do ${Math.round((1 - Sim.impunity(n)) * 100)}% damage)`] });
+      G.L('Oversight gets {o}% · MPs\' perks {p}%', { o: pct('oversight'), p: pct('perks') }),
+      G.L('Corruption {c} {a} → {leak}% of every shilling leaks', { c: Math.round(n.corruption), a: arrow(before.corruption, n.corruption), leak: Math.round(Sim.leak(n) * 100) }),
+      G.L('Bosses\' Impunity armour: {imp}% (your punches do {dmg}% damage)', { imp: Math.round(Sim.impunity(n) * 100), dmg: Math.round((1 - Sim.impunity(n)) * 100) })] });
 
     // newspaper headline (wacky, driven by biggest change)
     const heads = [];
-    if (strike) heads.push('NURSES DOWN TOOLS — PATIENTS TOLD TO "PRAY HARDER"');
-    if (n.costIndex - before.costIndex > 0.03) heads.push('UNGA PRICES HIT NEW HIGH; FAMILIES NOW EATING "AIR SANDWICHES"');
-    if (n.costIndex - before.costIndex < -0.03) heads.push('PRICES EASE! MAMA MBOGA DOES A LITTLE DANCE');
-    if (n.corruption - before.corruption > 2) heads.push('MINISTRY OF STUFF BUYS Sh 9 M PEN; "IT WRITES IN GOLD," SAYS PS');
-    if (n.corruption - before.corruption < -2) heads.push('AUDITORS ON FIRE: OFFICIALS SUDDENLY "FIND" MISSING BILLIONS');
-    if (n.recruiterHeat > 60) heads.push('"JOBS IN EUROPE" POSTERS MULTIPLY AT BUS STAGES; FAMILIES WORRIED');
-    if (n.roadQuality - before.roadQuality > 3) heads.push('POTHOLE FILLED ON MTAA ROAD; RESIDENTS HOLD VIGIL IN DISBELIEF');
-    if (n.roadQuality < 30) heads.push('POTHOLE ON MTAA ROAD DECLARED A LAKE; FISHING LICENCES ISSUED');
-    if (s.quality - before.sq > 3) heads.push('KIDS ACTUALLY LEARNING; TEACHERS SUSPICIOUS');
-    if (n.trust < 25) heads.push('PUBLIC TRUST AT RECORD LOW; GOVERNMENT BLAMES "THE WEATHER"');
-    if (n.mpAnger >= 3) heads.push('MPs THREATEN TO "MOBILISE THE YOUTH" OVER PERK CUTS');
-    if (!heads.length) heads.push(G.pick(['MTAA QUIET AS CITIZENS GO ABOUT THEIR HUSTLE', 'LOCAL GOAT ELECTED CHAIR OF ROADS COMMITTEE (UNOPPOSED)', 'MATATU PLAYS MUSIC SO LOUD IT ACHIEVES ORBIT']));
+    if (strike) heads.push(G.L('NURSES DOWN TOOLS — PATIENTS TOLD TO "PRAY HARDER"'));
+    if (n.costIndex - before.costIndex > 0.03) heads.push(G.L('UNGA PRICES HIT NEW HIGH; FAMILIES NOW EATING "AIR SANDWICHES"'));
+    if (n.costIndex - before.costIndex < -0.03) heads.push(G.L('PRICES EASE! MAMA MBOGA DOES A LITTLE DANCE'));
+    if (n.corruption - before.corruption > 2) heads.push(G.L('MINISTRY OF STUFF BUYS Sh 9 M PEN; "IT WRITES IN GOLD," SAYS PS'));
+    if (n.corruption - before.corruption < -2) heads.push(G.L('AUDITORS ON FIRE: OFFICIALS SUDDENLY "FIND" MISSING BILLIONS'));
+    if (n.recruiterHeat > 60) heads.push(G.L('"JOBS IN EUROPE" POSTERS MULTIPLY AT BUS STAGES; FAMILIES WORRIED'));
+    if (n.roadQuality - before.roadQuality > 3) heads.push(G.L('POTHOLE FILLED ON MTAA ROAD; RESIDENTS HOLD VIGIL IN DISBELIEF'));
+    if (n.roadQuality < 30) heads.push(G.L('POTHOLE ON MTAA ROAD DECLARED A LAKE; FISHING LICENCES ISSUED'));
+    if (s.quality - before.sq > 3) heads.push(G.L('KIDS ACTUALLY LEARNING; TEACHERS SUSPICIOUS'));
+    if (n.trust < 25) heads.push(G.L('PUBLIC TRUST AT RECORD LOW; GOVERNMENT BLAMES "THE WEATHER"'));
+    if (n.mpAnger >= 3) heads.push(G.L('MPs THREATEN TO "MOBILISE THE YOUTH" OVER PERK CUTS'));
+    if (!heads.length) heads.push(G.pick([G.L('MTAA QUIET AS CITIZENS GO ABOUT THEIR HUSTLE'), G.L('LOCAL GOAT ELECTED CHAIR OF ROADS COMMITTEE (UNOPPOSED)'), G.L('MATATU PLAYS MUSIC SO LOUD IT ACHIEVES ORBIT')]));
 
     S.history = S.history || [];
     S.history.push(Sim.snapshot(S));
